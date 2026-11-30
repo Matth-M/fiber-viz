@@ -104,6 +104,10 @@ def get_baseline(
     if "delta_f" not in df:
         df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
 
+    if pd.isna(df["date"]):
+        logger.debug("No date for samples for recordings: {recording_number}")
+        return None
+
     after_baseline_time_df = df[df["date"] >= baseline_datetime]
     if len(after_baseline_time_df) == 0:
         logger.debug(f"No samples after baseline: {recording_number}")

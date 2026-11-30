@@ -1,6 +1,7 @@
 import logging
 from pathlib import Path
 
+import pandas as pd
 import plotly.express as px
 from plotly import graph_objects as go
 
@@ -52,6 +53,13 @@ def auc_plot(
         err_msg = f"Could not get baseline for recording {recording_number}."
         logger.debug(err_msg)
         return None, None, None, err_msg
+
+    # Check if date is present in the dataframe
+    if pd.isna(df["date"]):
+        err_msg = f"No timestamps for samples for recording {recording_number}."
+        logger.debug(err_msg)
+        return None, None, None, err_msg
+
     time_baseline_s = df[df["date"] >= baseline_time]["TimeStamp"].dt.total_seconds()
     baseline_y = [baseline] * (len(time_baseline_s))
     fig.add_trace(

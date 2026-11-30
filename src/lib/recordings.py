@@ -60,12 +60,18 @@ def parse_recording(
         _, recording_number = name_number_result
     else:
         return None
+
+    # Find recording start timestamp
     recording_start = log_reader.recording_start(recording_number)
-    df["date"] = pd.to_datetime(
-        df["TimeStamp"],
-        unit="ms",
-        origin=recording_start,
-    )
+    if recording_start is not None:
+        df["date"] = pd.to_datetime(
+            df["TimeStamp"],
+            unit="ms",
+            origin=recording_start,
+        )
+    else:
+        df["date"] = None
+
     # Convert timestamp to timedelta
     df["TimeStamp"] = pd.to_timedelta(df["TimeStamp"], unit="ms")
     return df
