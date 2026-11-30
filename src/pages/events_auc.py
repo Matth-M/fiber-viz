@@ -7,6 +7,7 @@ from dash import Input, Output, callback, dcc, html
 from plotly import graph_objects as go
 
 from src.lib.fiber_data_format import FiberAcquisitionMode
+from src.lib.FiberLogReader import FiberLogReader
 from src.lib.plots import auc_plot
 from src.lib.processing import mouse_export_auc_data
 from src.lib.recordings import find_log_from_mouse_folder, get_recordings_mouse_folder
@@ -189,7 +190,7 @@ def update_boxplot(recording, mouse_folder, mode, baseline, after_out_duration):
     after_out_delta = timedelta(seconds=float(after_out_duration))
     mouse_folder = Path(mouse_folder)
 
-    log_reader = find_log_from_mouse_folder(mouse_folder)
+    log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
     fig, auc_between, auc_after, error_msg = auc_plot(
         recording,
         log_reader,
