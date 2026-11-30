@@ -46,7 +46,9 @@ def recording_has_events(recording: RecordingId, log_reader: FiberLogReader):
 
 
 def parse_recording(
-    filepath: Path, mode: FiberAcquisitionMode, log_reader: FiberLogReader
+    filepath: Path,
+    mode: FiberAcquisitionMode,
+    log_reader: FiberLogReader,
 ) -> pd.DataFrame | None:
     match mode:
         case FiberAcquisitionMode.PYPHOTOMETRY:

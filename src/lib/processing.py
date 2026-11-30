@@ -184,7 +184,6 @@ def channel_means(
             logger.debug(f"Error computing means for each channel: {e}")
         means["recording_number"].append(recording_number)
 
-
     return pd.DataFrame(means)
 
 
