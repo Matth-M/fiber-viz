@@ -45,9 +45,13 @@ def auc_plot(
     fig.add_trace(go.Scatter(x=time_series_s, y=df["delta_f"], name="Delta f"))
 
     # Baseline horizontal line
-    baseline_time, baseline = get_baseline(
-        df, log_reader, recording_number, baseline_delta
-    )
+    baseline_opt = get_baseline(df, log_reader, recording_number, baseline_delta)
+    if baseline_opt:
+        baseline_time, baseline = baseline_opt
+    else:
+        err_msg = f"Could not get baseline for recording {recording_number}."
+        logger.debug(err_msg)
+        return None, None, None, err_msg
     time_baseline_s = df[df["date"] >= baseline_time]["TimeStamp"].dt.total_seconds()
     baseline_y = [baseline] * (len(time_baseline_s))
     fig.add_trace(
