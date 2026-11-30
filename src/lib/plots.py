@@ -51,7 +51,7 @@ def auc_plot(
         return None, None, None, err_msg
 
     # Check if date is present in the dataframe
-    if pd.isna(df["date"]):
+    if not all(df["date"]):
         err_msg = f"No timestamps for samples for recording {recording_number}."
         logger.debug(err_msg)
         return None, None, None, err_msg
