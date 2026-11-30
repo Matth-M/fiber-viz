@@ -77,9 +77,11 @@ class FiberLogReader(object):
     def recordings_start(self) -> datetime:
         return self.recordings["timestamp"][0]
 
-    def recording_start(self, recording: int) -> datetime:
-        index = np.where(self.recordings["record_number"] == recording)[0][0]
-        return self.recordings["timestamp"][index]
+    def recording_start(self, recording: int) -> datetime | None:
+        if recording in self.recordings["record_number"]:
+            index = np.where(self.recordings["record_number"] == recording)[0][0]
+            return self.recordings["timestamp"][index]
+        return None
 
 
 def parse_timestamp_from_logline(line: str) -> datetime | None:

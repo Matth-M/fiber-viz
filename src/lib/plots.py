@@ -72,6 +72,11 @@ def auc_plot(
     )
 
     recording_start = log_reader.recording_start(recording_number)
+    # Check if date is present in the dataframe
+    if recording_start is None:
+        err_msg = f"Could not find recording start for {recording_number}."
+        logger.debug(err_msg)
+        return None, None, None, err_msg
 
     # Door open
     door_open_event_datetime = log_reader.events["door_open"][recording_number]
