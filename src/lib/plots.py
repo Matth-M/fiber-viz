@@ -20,15 +20,11 @@ logger = logging.getLogger(__name__)
 
 def auc_plot(
     recording_path: Path,
-    mouse_folder: Path,
+    log_reader: FiberLogReader,
     mode: FiberAcquisitionMode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_out_door_delta=DEFAULT_AFTER_OUT_DELTA,
 ):
-    # Get log from glob mouse folder
-    log = find_log_from_mouse_folder(mouse_folder)
-    log_reader = FiberLogReader(log)
-
     _, recording_number, err_msg = validate_recording(recording_path, log_reader, mode)
     if err_msg:
         logger.debug(err_msg)

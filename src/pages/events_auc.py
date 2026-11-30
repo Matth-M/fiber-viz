@@ -9,7 +9,7 @@ from plotly import graph_objects as go
 from src.lib.fiber_data_format import FiberAcquisitionMode
 from src.lib.plots import auc_plot
 from src.lib.processing import mouse_export_auc_data
-from src.lib.recordings import get_recordings_mouse_folder
+from src.lib.recordings import find_log_from_mouse_folder, get_recordings_mouse_folder
 from src.utils import DATA_ROOT, get_time
 
 dash.register_page(__name__, path="/events_auc")
@@ -180,14 +180,20 @@ def export_auc_csv(
 def update_boxplot(recording, mouse_folder, mode, baseline, after_out_duration):
     if not recording or not mouse_folder:
         return go.Figure(), "", ""
+    recording = Path(recording)
+
+    mode = FiberAcquisitionMode(mode)
 
     # Plot Data
     baseline_delta = timedelta(seconds=float(baseline))
     after_out_delta = timedelta(seconds=float(after_out_duration))
+    mouse_folder = Path(mouse_folder)
+
+    log_reader = find_log_from_mouse_folder(mouse_folder)
     fig, auc_between, auc_after, error_msg = auc_plot(
-        Path(recording),
-        Path(mouse_folder),
-        FiberAcquisitionMode(mode),
+        recording,
+        log_reader,
+        mode,
         baseline_delta,
         after_out_delta,
     )
