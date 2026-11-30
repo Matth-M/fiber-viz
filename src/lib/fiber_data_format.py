@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 SAMPLE_RATE = 100
 SCALE_ANALOG_VALUE = 1 / 100
 
+CHANNELS = ["CH1-410", "CH1-470"]
 
 class FiberAcquisitionMode(Enum):
     PYPHOTOMETRY = "PYPHOTOMETRY"

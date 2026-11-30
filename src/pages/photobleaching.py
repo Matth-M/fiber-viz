@@ -1,7 +1,5 @@
-import glob
-import os
-from pathlib import Path
 import logging
+from pathlib import Path
 
 import dash
 import numpy as np
@@ -11,11 +9,13 @@ import scipy.signal as s
 from dash import Input, Output, callback, dcc, html
 from scipy.ndimage import gaussian_filter1d
 
+from src.lib.fiber_data_format import FiberAcquisitionMode
+from src.lib.plots import photobleaching_plot
 from src.utils import DATA_ROOT
 
 dash.register_page(__name__, path="/photobleaching")
 
-graphs_root_folder = DATA_ROOT.joinpath("linear_regressions_graphs")
+experiments_root_folder = DATA_ROOT.joinpath("autres_manip")
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +35,7 @@ layout = html.Div(
             [
                 dcc.Input(
                     id="root_folder",
-                    value=str(graphs_root_folder),
+                    value=str(experiments_root_folder),
                 ),
                 dcc.Dropdown(
                     id="graph_file",
@@ -73,15 +73,20 @@ layout = html.Div(
     Output("photobleaching_graph", "srcDoc"),
     Input("graph_file", "value"),
 )
-def update_boxplot(file_selection):
-    if file_selection is None:
-        return ""
+def update_boxplot(mouse_folder, mode):
+    fig = go.Figure()
+    if mouse_folder is None:
+        return fig
 
-    file = Path(file_selection)
-    if not file.exists():
-        return ""
+    mouse_folder = Path(mouse_folder)
+    if not mouse_folder.exists():
+        return fig
 
-    return file.read_text(encoding="utf-8")
+    mode = FiberAcquisitionMode(mode)
+    fig = photobleaching_plot(mouse_folder, mode)
+
+    return fig
+
 
 @callback(
     Output("graph_file", "options"),

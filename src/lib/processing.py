@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from src.lib.constants import DEFAULT_AFTER_OUT_DELTA, DEFAULT_BASELINE_DELTA
-from src.lib.fiber_data_format import FiberAcquisitionMode
+from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
 from src.lib.FiberLogReader import FiberLogReader
 from src.lib.recordings import (
     RecordingId,
@@ -157,6 +157,33 @@ def area_under_curve(
     return df, normalized_auc_between, normalized_auc_after
 
 
+def channel_means(
+    mouse_folder: Path,
+    mode: FiberAcquisitionMode,
+    channels=CHANNELS,
+):
+    """
+    Get means of each channel for every recording in mouse_folder
+    """
+    means = {"recording_number": []} | {channel: [] for channel in channels}
+
+    log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
+    recordings = get_recordings_mouse_folder(mouse_folder, mode)
+    for recording_number, _, recording_path in recordings:
+        df = parse_recording(recording_path, mode, log_reader)
+        if df is None:
+            continue
+        try:
+            for c in channels:
+                means[c].append(np.mean(df[c]))
+        except Exception as e:
+            logger.debug(f"Error computing means for each channel: {e}")
+        means["recording_number"].append(recording_number)
+
+
+    return pd.DataFrame(means)
+
+
 if __name__ == "__main__":
     setup_logging(debug=True)
 
@@ -173,11 +200,17 @@ if __name__ == "__main__":
         df = parse_recording(recording_csv, FiberAcquisitionMode.RWD)
         be, af = area_under_curve(df, log_reader, recording)
 
-    if True:
+    if False:
         mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris83")
         mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris87")
+        mode = FiberAcquisitionMode.PYPHOTOMETRY
         df = mouse_export_auc_data(
             mouse_folder,
-            FiberAcquisitionMode.PYPHOTOMETRY,
+            mode,
         )
         print(df)
+
+    if True:
+        mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris87")
+        mode = FiberAcquisitionMode.PYPHOTOMETRY
+        means = channel_means(mouse_folder, mode)

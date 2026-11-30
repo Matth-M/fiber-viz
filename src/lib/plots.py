@@ -1,12 +1,13 @@
 import logging
 from pathlib import Path
 
+import plotly.express as px
 from plotly import graph_objects as go
 
 from src.lib.constants import DEFAULT_AFTER_OUT_DELTA, DEFAULT_BASELINE_DELTA
-from src.lib.fiber_data_format import FiberAcquisitionMode
+from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
 from src.lib.FiberLogReader import FiberLogReader
-from src.lib.processing import auc_data, get_baseline
+from src.lib.processing import auc_data, channel_means, get_baseline
 from src.lib.recordings import (
     find_log_from_mouse_folder,
     validate_recording,
@@ -102,6 +103,29 @@ def auc_plot(
     return fig, auc_between, auc_after, None
 
 
+def photobleaching_plot(mouse_folder: Path, mode: FiberAcquisitionMode) -> go.Figure:
+    means = channel_means(mouse_folder, mode)
+    # Transform to wide format:
+    # from
+    # recording | channel1 | channel2 | ... |
+    # to
+    # recording | channel | mean
+    long = means.melt(
+        id_vars="recording_number",
+        value_vars=CHANNELS,
+        var_name="channel",
+        value_name="mean",
+    )
+    fig = px.scatter(
+        long,
+        x="recording_number",
+        y="mean",
+        color="channel",
+        trendline="ols",
+    )
+    return fig
+
+
 if __name__ == "__main__":
     setup_logging(debug=True)
 
@@ -111,7 +135,7 @@ if __name__ == "__main__":
     parser.add_argument("--show", "-s", action="store_true")
     args = parser.parse_args()
 
-    if True:
+    if False:
         mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
 
         recording1 = mouse_folder.joinpath(
@@ -136,3 +160,10 @@ if __name__ == "__main__":
         if args.show:
             if fig:
                 fig.show()
+
+    if True:
+        mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
+        mode = FiberAcquisitionMode.RWD
+
+        fig = photobleaching_plot(mouse_folder, mode)
+        fig.show()
