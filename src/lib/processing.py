@@ -216,4 +216,9 @@ if __name__ == "__main__":
     if True:
         mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris87")
         mode = FiberAcquisitionMode.PYPHOTOMETRY
+
+        mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris88")
+        mode = FiberAcquisitionMode.RWD
+
         means = channel_means(mouse_folder, mode)
+        breakpoint()
