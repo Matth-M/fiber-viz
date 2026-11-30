@@ -13,7 +13,8 @@ from src.lib.fiber_data_format import FiberAcquisitionMode
 from src.lib.plots import photobleaching_plot
 from src.utils import DATA_ROOT
 
-dash.register_page(__name__, path="/photobleaching")
+PAGE_NAME = "photobleaching"
+dash.register_page(__name__, path=f"/{PAGE_NAME}")
 
 experiments_root_folder = DATA_ROOT.joinpath("autres_manip")
 
@@ -34,34 +35,17 @@ layout = html.Div(
         html.Div(
             [
                 dcc.Input(
-                    id="root_folder",
+                    id=f"{PAGE_NAME}_root_folder",
                     value=str(experiments_root_folder),
                 ),
                 dcc.Dropdown(
-                    id="graph_file",
-                    placeholder="Select a graph",
+                    id=f"{PAGE_NAME}_mouse_folder",
+                    placeholder="Select a mouse folder",
                 ),
             ],
             style={"color": "black"},
         ),
-        html.Div(
-            [
-                html.Iframe(
-                    id="photobleaching_graph",
-                    # style={
-                    #     "width": "100%",
-                    #     "height": "800px",
-                    #     "border": "none"}),])
-                    style={
-                        "width": "100%",
-                        "height": "480px",
-                        "border": "none",
-                        # "transform": "scale()",
-                        "transformOrigin": "top left",
-                    },
-                ),
-            ]
-        ),
+        dcc.Graph(id=f"{PAGE_NAME}_graph"),
         dcc.Markdown(
             """**Traces depicting photobleaching across successive recordings.** The x-axis represents individual csv recordings from a single mouse, arranged in chronological order and therefore reflects the progression of mouse recordings over time. For each csv file, the mean signal amplitude was calculated independently for CH410 and CH470 and plotted on the y-axis. Both channels show an overall decrease in mean signal amplitude throughout the experiment, as indicated by the negative slopes of their linear regressions (cf.legend). The similar negative trends observed in both channels are consistent with progressive photobleaching over the course of the experiment."""
         ),
@@ -69,9 +53,11 @@ layout = html.Div(
     style={"padding": "20px"},
 )
 
+
 @callback(
-    Output("photobleaching_graph", "srcDoc"),
-    Input("graph_file", "value"),
+    Output(f"{PAGE_NAME}_graph", "figure"),
+    Input(f"{PAGE_NAME}_mouse_folder", "value"),
+    Input("mode_selection", "value"),
 )
 def update_boxplot(mouse_folder, mode):
     fig = go.Figure()
@@ -89,10 +75,10 @@ def update_boxplot(mouse_folder, mode):
 
 
 @callback(
-    Output("graph_file", "options"),
-    Input("root_folder", "value"),
+    Output(f"{PAGE_NAME}_mouse_folder", "options"),
+    Input(f"{PAGE_NAME}_root_folder", "value"),
 )
-def graph_file(root_folder):
+def mouse_folder_options(root_folder):
     if root_folder is None:
         return []
     root = Path(root_folder)
