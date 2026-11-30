@@ -8,6 +8,8 @@ import scipy.signal as s
 from dash import Input, Output, callback, dcc, html
 from scipy.ndimage import gaussian_filter1d
 
+from src.lib.fiber_data_format import FiberAcquisitionMode
+from src.lib.recordings import get_recordings_mouse_folder
 from src.utils import DATA_ROOT
 
 dash.register_page(__name__, path="/peaks")
@@ -148,27 +150,22 @@ def experiment_folders(folder_selection):
 @callback(
     Output("dropdown_files", "options"),
     Input("dropdown_folders", "value"),
+    Input("mode_selection", "value"),
 )
-def experiment_files(folder_selection):
+def experiment_files(folder_selection, mode):
     if folder_selection is None:
         return []
     mouse_folder = Path(folder_selection)
+    mode = FiberAcquisitionMode(mode)
     files = [
         {
-            "label": file.parent.parent.name,
-            "value": str(file.absolute()),
+            "label": f"{mouse_name}_{recording_number}",
+            "value": str(recording_path.absolute()),
         }
-        for file in mouse_folder.glob(r"**\Fluorescence.csv")
+        for recording_number, mouse_name, recording_path in get_recordings_mouse_folder(
+            mouse_folder, mode
+        )
     ]
-    if len(files) == 0:  # no Fluorescence found
-        files = [
-            {
-                "label": f"{file.name}",
-                "value": f"{str(file.absolute())}",
-            }
-            for file in mouse_folder.glob(r"**\*.csv")
-        ]
-
     return files
 
 
