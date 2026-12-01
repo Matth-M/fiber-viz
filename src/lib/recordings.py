@@ -10,9 +10,8 @@ from src.lib.fiber_data_format import (
     parse_rwd_csv,
 )
 from src.lib.FiberLogReader import FiberLogReader
+from src.lib.types import RecordingId
 from src.utils import setup_logging
-
-RecordingId = int
 
 logger = logging.getLogger(__name__)
 

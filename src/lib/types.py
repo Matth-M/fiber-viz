@@ -1,0 +1,2 @@
+RecordingId = int
+EventCode = int
