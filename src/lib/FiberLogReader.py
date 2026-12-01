@@ -6,12 +6,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.lib.types import RecordingId
+
 logger = logging.getLogger(__name__)
-
-Area = str
-
-DOOR_OPEN_CODE = "[008]"
-ANIMAL_OUT_CODE = "[012]"
 
 
 class FiberLogReader(object):
@@ -19,38 +16,49 @@ class FiberLogReader(object):
         with log.open("r") as f:
             loglines = f.readlines()
 
+        # Match for this line:
+        # 2026-05-04 17:38:02.638: DeviceEvent *gate*<class 'blocks.autogate.Gate.Gate'>*social gate*[TraceLogic][social gate][012] LOG ANIMAL IS IN SIDE B*None
+        # Retrieve event code (e.g. 012) and name (e.g. LOG ANIMAL IS IN SIDE B)
+        event_re = re.compile(
+            r"DeviceEvent.*\[(?P<event_code>\d+)\]\s*(?P<event_name>.+)\*"
+        )
+
         areas = {"timestamp": [], "area": []}
         recordings = {"timestamp": [], "record_number": []}
-        events = {
-            "door_open": {},
-            "animal_out": {},
-        }
-        record_number = None
+        events = {}
+        recording_number = None
         for line in loglines:
             area_parse = parse_area_from_logline(line)
             if area_parse:
-                timestamp, area = area_parse
+                timestamp = parse_timestamp_from_logline(line)
+                if not timestamp:
+                    logger.warning(f"Couldn't parse timestamp: {line}")
+                area = area_parse
                 areas["area"].append(area)
                 areas["timestamp"].append(timestamp)
                 continue
 
             record_parse = parse_mousename_record_from_logline(line)
             if record_parse:
-                timestamp, mouse_name, record_number = record_parse
-                recordings["record_number"].append(record_number)
+                timestamp = parse_timestamp_from_logline(line)
+                if not timestamp:
+                    logger.warning(f"Couldn't parse timestamp: {line}")
+                mouse_name, recording_number = record_parse
+                recordings["record_number"].append(recording_number)
                 recordings["timestamp"].append(timestamp)
                 continue
 
-            if DOOR_OPEN_CODE in line and record_number:
+            event_match = event_re.search(line)
+            if event_match and recording_number is not None:
                 timestamp = parse_timestamp_from_logline(line)
-                if timestamp and record_number not in events["door_open"]:
-                    events["door_open"][record_number] = timestamp
-                continue
-
-            if ANIMAL_OUT_CODE in line and record_number:
-                timestamp = parse_timestamp_from_logline(line)
-                if timestamp and record_number not in events["animal_out"]:
-                    events["animal_out"][record_number] = timestamp
+                if not timestamp:
+                    logger.warning(f"Couldn't parse timestamp: {line}")
+                groups = event_match.groupdict()
+                event_code = int(groups["event_code"])
+                event_name = groups["event_name"]
+                if recording_number not in events:
+                    events[recording_number] = {}
+                events[recording_number][event_code] = (timestamp, event_name)
                 continue
 
         self.areas = {
@@ -62,8 +70,11 @@ class FiberLogReader(object):
             "record_number": np.array(recordings["record_number"]),
         }
 
-        self.events = events
+        self.events: dict[RecordingId, dict[str, tuple]] = events
         self.path = log
+
+    def recording_events(self, recording: RecordingId) -> dict:
+        return self.events[recording]
 
     def areas_from_timestamps(self, timestamps: pd.Series):
         query = timestamps.astype("datetime64[us]").to_numpy()
@@ -113,7 +124,7 @@ def parse_mousename_record_from_logline(line: str):
     if not timestamp:
         logger.warning(f"Couldn't parse timestamp: {line}")
 
-    return timestamp, mouse_name, record_number
+    return mouse_name, record_number
 
 
 def parse_area_from_logline(line: str):
@@ -126,10 +137,7 @@ def parse_area_from_logline(line: str):
     else:
         return None
 
-    timestamp = parse_timestamp_from_logline(line)
-    if not timestamp:
-        logger.warning(f"Couldn't parse timestamp: {line}")
-    return timestamp, area
+    return area
 
 
 if __name__ == "__main__":
