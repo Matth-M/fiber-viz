@@ -38,14 +38,14 @@ layout = html.Div(
             [
                 html.P("Experiment root folder:"),
                 dcc.Input(
-                    id=f"{PAGE_NAME}_root_folder",
+                    id=f"{PAGE_NAME}root_folder",
                     value=str(experiments_root_folder.absolute()),
                 ),
                 dcc.Dropdown(
-                    id=f"{PAGE_NAME}_mouse_folder", placeholder="Select a mouse folder"
+                    id=f"{PAGE_NAME}mouse_folder", placeholder="Select a mouse folder"
                 ),
                 dcc.Dropdown(
-                    id=f"{PAGE_NAME}_recording_path",
+                    id=f"{PAGE_NAME}recording_path",
                     placeholder="Select a recording",
                 ),
                 dcc.Dropdown(
@@ -65,7 +65,7 @@ layout = html.Div(
         ),
         html.Div(
             [
-                dcc.Graph(id=f"{PAGE_NAME}_graph"),
+                dcc.Graph(id=f"{PAGE_NAME}graph"),
                 html.P(id="auc"),
                 dcc.Slider(0, 5.0, 0.1, value=1.0, id="baseline_slider"),
                 html.Br(),
@@ -79,8 +79,8 @@ layout = html.Div(
 
 
 @callback(
-    Output(f"{PAGE_NAME}_mouse_folder", "options"),
-    Input(f"{PAGE_NAME}_root_folder", "value"),
+    Output(f"{PAGE_NAME}mouse_folder", "options"),
+    Input(f"{PAGE_NAME}root_folder", "value"),
 )
 def experiment_folders(root_folder):
     if not root_folder:
@@ -97,8 +97,8 @@ def experiment_folders(root_folder):
 
 
 @callback(
-    Output(f"{PAGE_NAME}_recording_path", "options"),
-    Input(f"{PAGE_NAME}_mouse_folder", "value"),
+    Output(f"{PAGE_NAME}recording_path", "options"),
+    Input(f"{PAGE_NAME}mouse_folder", "value"),
     Input("mode_selection", "value"),
 )
 def graph_file(mouse_folder, mode):
@@ -122,8 +122,8 @@ def graph_file(mouse_folder, mode):
 @callback(
     Output("export_csv", "data"),
     Output("last_export_click", "data"),
-    Input(f"{PAGE_NAME}_root_folder", "value"),
-    Input(f"{PAGE_NAME}_mouse_folder", "value"),
+    Input(f"{PAGE_NAME}root_folder", "value"),
+    Input(f"{PAGE_NAME}mouse_folder", "value"),
     Input("mode_selection", "value"),
     Input(f"{PAGE_NAME}baseline_event", "value"),
     Input(f"{PAGE_NAME}end_event", "value"),
@@ -185,8 +185,8 @@ def export_auc_csv(
 @callback(
     Output(f"{PAGE_NAME}baseline_event", "options"),
     Output(f"{PAGE_NAME}end_event", "options"),
-    Input(f"{PAGE_NAME}_mouse_folder", "value"),
-    Input(f"{PAGE_NAME}_recording_path", "value"),
+    Input(f"{PAGE_NAME}mouse_folder", "value"),
+    Input(f"{PAGE_NAME}recording_path", "value"),
     Input("mode_selection", "value"),
     Input(f"{PAGE_NAME}baseline_event", "value"),
     Input(f"{PAGE_NAME}end_event", "value"),
@@ -230,11 +230,11 @@ def update_events(mouse_folder, recording_path, mode, baseline_event, end_event)
 
 
 @callback(
-    Output(f"{PAGE_NAME}_graph", "figure"),
+    Output(f"{PAGE_NAME}graph", "figure"),
     Output("auc", "children"),
     Output("warning", "children"),
-    Input(f"{PAGE_NAME}_recording_path", "value"),
-    Input(f"{PAGE_NAME}_mouse_folder", "value"),
+    Input(f"{PAGE_NAME}recording_path", "value"),
+    Input(f"{PAGE_NAME}mouse_folder", "value"),
     Input("mode_selection", "value"),
     Input(f"{PAGE_NAME}baseline_event", "value"),
     Input(f"{PAGE_NAME}end_event", "value"),

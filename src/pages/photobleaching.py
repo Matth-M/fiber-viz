@@ -35,17 +35,17 @@ layout = html.Div(
         html.Div(
             [
                 dcc.Input(
-                    id=f"{PAGE_NAME}_root_folder",
+                    id=f"{PAGE_NAME}root_folder",
                     value=str(experiments_root_folder),
                 ),
                 dcc.Dropdown(
-                    id=f"{PAGE_NAME}_mouse_folder",
+                    id=f"{PAGE_NAME}mouse_folder",
                     placeholder="Select a mouse folder",
                 ),
             ],
             style={"color": "black"},
         ),
-        dcc.Graph(id=f"{PAGE_NAME}_graph"),
+        dcc.Graph(id=f"{PAGE_NAME}graph"),
         dcc.Markdown(
             """**Traces depicting photobleaching across successive recordings.** The x-axis represents individual csv recordings from a single mouse, arranged in chronological order and therefore reflects the progression of mouse recordings over time. For each csv file, the mean signal amplitude was calculated independently for CH410 and CH470 and plotted on the y-axis. Both channels show an overall decrease in mean signal amplitude throughout the experiment, as indicated by the negative slopes of their linear regressions (cf.legend). The similar negative trends observed in both channels are consistent with progressive photobleaching over the course of the experiment."""
         ),
@@ -55,8 +55,8 @@ layout = html.Div(
 
 
 @callback(
-    Output(f"{PAGE_NAME}_graph", "figure"),
-    Input(f"{PAGE_NAME}_mouse_folder", "value"),
+    Output(f"{PAGE_NAME}graph", "figure"),
+    Input(f"{PAGE_NAME}mouse_folder", "value"),
     Input("mode_selection", "value"),
 )
 def update_boxplot(mouse_folder, mode):
@@ -75,8 +75,8 @@ def update_boxplot(mouse_folder, mode):
 
 
 @callback(
-    Output(f"{PAGE_NAME}_mouse_folder", "options"),
-    Input(f"{PAGE_NAME}_root_folder", "value"),
+    Output(f"{PAGE_NAME}mouse_folder", "options"),
+    Input(f"{PAGE_NAME}root_folder", "value"),
 )
 def mouse_folder_options(root_folder):
     if root_folder is None:
