@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.lib.types import RecordingId
+from src.lib.types import EventCode, RecordingId
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +70,7 @@ class FiberLogReader(object):
             "record_number": np.array(recordings["record_number"]),
         }
 
-        self.events: dict[RecordingId, dict[str, tuple]] = events
+        self.events: dict[RecordingId, dict[EventCode, tuple[datetime, str]]] = events
         self.path = log
 
     def recording_events(self, recording: RecordingId) -> dict:
