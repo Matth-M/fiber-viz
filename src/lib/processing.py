@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.lib.constants import DEFAULT_AFTER_OUT_DELTA, DEFAULT_BASELINE_DELTA
+from src.lib.constants import DEFAULT_AFTER_DELTA, DEFAULT_BASELINE_DELTA
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
 from src.lib.FiberLogReader import FiberLogReader
 from src.lib.recordings import (
@@ -23,8 +23,9 @@ logger = logging.getLogger(__name__)
 def mouse_export_auc_data(
     mouse_folder: Path,
     mode: FiberAcquisitionMode,
+    baseline_event_code: EventCode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
-    after_out_door_delta=DEFAULT_AFTER_OUT_DELTA,
+    after_delta=DEFAULT_AFTER_DELTA,
 ) -> pd.DataFrame:
     data = {"recording_number": [], "auc_between": [], "auc_after_door_exit": []}
     log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
@@ -50,7 +51,7 @@ def auc_data(
     mode: FiberAcquisitionMode,
     log_reader: FiberLogReader,
     baseline_delta=DEFAULT_BASELINE_DELTA,
-    after_out_door_delta=DEFAULT_AFTER_OUT_DELTA,
+    after_delta=DEFAULT_AFTER_DELTA,
 ):
     _, recording_number, err_msg = validate_recording(
         recording_path,

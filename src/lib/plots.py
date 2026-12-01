@@ -5,7 +5,7 @@ import pandas as pd
 import plotly.express as px
 from plotly import graph_objects as go
 
-from src.lib.constants import DEFAULT_AFTER_OUT_DELTA, DEFAULT_BASELINE_DELTA
+from src.lib.constants import DEFAULT_AFTER_DELTA, DEFAULT_BASELINE_DELTA
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
 from src.lib.FiberLogReader import FiberLogReader
 from src.lib.processing import auc_data, channel_means, get_baseline
@@ -23,7 +23,7 @@ def auc_plot(
     log_reader: FiberLogReader,
     mode: FiberAcquisitionMode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
-    after_out_door_delta=DEFAULT_AFTER_OUT_DELTA,
+    after_delta=DEFAULT_AFTER_DELTA,
 ):
     _, recording_number, err_msg = validate_recording(recording_path, log_reader, mode)
     if err_msg:
