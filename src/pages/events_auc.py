@@ -10,10 +10,15 @@ from src.lib.fiber_data_format import FiberAcquisitionMode
 from src.lib.FiberLogReader import FiberLogReader
 from src.lib.plots import auc_plot
 from src.lib.processing import mouse_export_auc_data
-from src.lib.recordings import find_log_from_mouse_folder, get_recordings_mouse_folder
+from src.lib.recordings import (
+    find_log_from_mouse_folder,
+    get_recordings_mouse_folder,
+    parse_name_number_from_path,
+)
 from src.utils import DATA_ROOT, get_time
 
-dash.register_page(__name__, path="/events_auc")
+PAGE_NAME = "events_auc"
+dash.register_page(__name__, path=f"/{PAGE_NAME}")
 
 logger = logging.getLogger(__name__)
 
@@ -33,19 +38,22 @@ layout = html.Div(
             [
                 html.P("Experiment root folder:"),
                 dcc.Input(
-                    id="root_folder",
+                    id=f"{PAGE_NAME}_root_folder",
                     value=str(experiments_root_folder.absolute()),
                 ),
-                dcc.Dropdown(id="mouse_folder", placeholder="Select a mouse folder"),
                 dcc.Dropdown(
-                    id="recording_path",
+                    id=f"{PAGE_NAME}_mouse_folder", placeholder="Select a mouse folder"
+                ),
+                dcc.Dropdown(
+                    id=f"{PAGE_NAME}_recording_path",
                     placeholder="Select a recording",
                 ),
                 dcc.Dropdown(
-                    options=[
-                        {"label": "door -> out", "value": "008_012"},
-                        {"label": "out -> +25sec", "value": "012_25"},
-                    ],
+                    id=f"{PAGE_NAME}baseline_event",
+                    placeholder="select an event",
+                ),
+                dcc.Dropdown(
+                    id=f"{PAGE_NAME}end_event",
                     placeholder="select an event",
                 ),
                 dcc.Button("Export csv", id="export_btn"),
@@ -57,7 +65,7 @@ layout = html.Div(
         ),
         html.Div(
             [
-                dcc.Graph(id="graph"),
+                dcc.Graph(id=f"{PAGE_NAME}_graph"),
                 html.P(id="auc"),
                 dcc.Slider(0, 5.0, 0.1, value=1.0, id="baseline_slider"),
                 html.Br(),
@@ -71,8 +79,8 @@ layout = html.Div(
 
 
 @callback(
-    Output("mouse_folder", "options"),
-    Input("root_folder", "value"),
+    Output(f"{PAGE_NAME}_mouse_folder", "options"),
+    Input(f"{PAGE_NAME}_root_folder", "value"),
 )
 def experiment_folders(root_folder):
     if not root_folder:
@@ -89,8 +97,8 @@ def experiment_folders(root_folder):
 
 
 @callback(
-    Output("recording_path", "options"),
-    Input("mouse_folder", "value"),
+    Output(f"{PAGE_NAME}_recording_path", "options"),
+    Input(f"{PAGE_NAME}_mouse_folder", "value"),
     Input("mode_selection", "value"),
 )
 def graph_file(mouse_folder, mode):
@@ -114,9 +122,11 @@ def graph_file(mouse_folder, mode):
 @callback(
     Output("export_csv", "data"),
     Output("last_export_click", "data"),
-    Input("root_folder", "value"),
-    Input("mouse_folder", "value"),
+    Input(f"{PAGE_NAME}_root_folder", "value"),
+    Input(f"{PAGE_NAME}_mouse_folder", "value"),
     Input("mode_selection", "value"),
+    Input(f"{PAGE_NAME}baseline_event", "value"),
+    Input(f"{PAGE_NAME}end_event", "value"),
     Input("last_export_click", "data"),
     Input("export_btn", "n_clicks"),
     Input("baseline_slider", "value"),
@@ -127,6 +137,8 @@ def export_auc_csv(
     root_folder,
     mouse_folder,
     mode,
+    baseline_event,
+    end_event,
     n_clicks_stored,
     n_clicks,
     baseline,
@@ -138,6 +150,7 @@ def export_auc_csv(
         or n_clicks <= n_clicks_stored
         or not root_folder
         or not mouse_folder
+        or not baseline_event
     ):
         return dash.no_update, n_clicks_stored
 
@@ -154,6 +167,7 @@ def export_auc_csv(
     df = mouse_export_auc_data(
         mouse_folder,
         mode,
+        baseline_event,
         baseline_delta,
         after_out_delta,
     )
@@ -169,34 +183,93 @@ def export_auc_csv(
 
 
 @callback(
-    Output("graph", "figure"),
+    Output(f"{PAGE_NAME}baseline_event", "options"),
+    Output(f"{PAGE_NAME}end_event", "options"),
+    Input(f"{PAGE_NAME}_mouse_folder", "value"),
+    Input(f"{PAGE_NAME}_recording_path", "value"),
+    Input("mode_selection", "value"),
+    Input(f"{PAGE_NAME}baseline_event", "value"),
+    Input(f"{PAGE_NAME}end_event", "value"),
+)
+def update_events(mouse_folder, recording_path, mode, baseline_event, end_event):
+    if (
+        mouse_folder is None
+        or recording_path is None
+        or baseline_event is None
+        or end_event is None
+    ):
+        return [""]
+    mouse_folder = Path(mouse_folder)
+    recording_path = Path(recording_path)
+    log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
+    mode = FiberAcquisitionMode(mode)
+
+    name_number_opt = parse_name_number_from_path(recording_path, mode)
+    if name_number_opt:
+        _, recording_number = name_number_opt
+    else:
+        return [""]
+
+    events = log_reader.recording_events(recording_number)
+    # Sort event by their code
+    sorted_events = sorted(
+        [
+            (event_code, timestamp, event_name)
+            for event_code, (timestamp, event_name) in events.items()
+        ],
+        key=lambda x: x[0],
+    )
+    event_options = [
+        {
+            "label": f"[{event_code}]: {event_name}",
+            "value": event_code,
+        }
+        for event_code, _, event_name in sorted_events
+    ]
+    return event_options, event_options
+
+
+@callback(
+    Output(f"{PAGE_NAME}_graph", "figure"),
     Output("auc", "children"),
     Output("warning", "children"),
-    Input("recording_path", "value"),
-    Input("mouse_folder", "value"),
+    Input(f"{PAGE_NAME}_recording_path", "value"),
+    Input(f"{PAGE_NAME}_mouse_folder", "value"),
     Input("mode_selection", "value"),
+    Input(f"{PAGE_NAME}baseline_event", "value"),
+    Input(f"{PAGE_NAME}end_event", "value"),
     Input("baseline_slider", "value"),
     Input("after_duration_slider", "value"),
 )
-def update_boxplot(recording, mouse_folder, mode, baseline, after_out_duration):
-    if not recording or not mouse_folder:
+def update_boxplot(
+    recording,
+    mouse_folder,
+    mode,
+    baseline_event,
+    end_event,
+    baseline_slider,
+    after_slider,
+):
+    if not recording or not mouse_folder or not baseline_event or not end_event:
         return go.Figure(), "", ""
     recording = Path(recording)
 
     mode = FiberAcquisitionMode(mode)
 
     # Plot Data
-    baseline_delta = timedelta(seconds=float(baseline))
-    after_out_delta = timedelta(seconds=float(after_out_duration))
+    baseline_slider = timedelta(seconds=float(baseline_slider))
+    after_delta = timedelta(seconds=float(after_slider))
     mouse_folder = Path(mouse_folder)
 
     log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
     fig, auc_between, auc_after, error_msg = auc_plot(
         recording,
         log_reader,
+        baseline_event,
+        end_event,
         mode,
-        baseline_delta,
-        after_out_delta,
+        baseline_slider,
+        after_delta,
     )
 
     if error_msg:
