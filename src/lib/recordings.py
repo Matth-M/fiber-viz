@@ -36,12 +36,8 @@ def validate_recording(
 
 
 def recording_has_events(recording: RecordingId, log_reader: FiberLogReader):
-    """Check if recording number has parsed events."""
-
-    for event in log_reader.events.keys():
-        if recording not in log_reader.events[event]:
-            return False
-    return True
+    """Check if this recording has parsed events."""
+    return len(log_reader.events[recording]) > 0
 
 
 def parse_recording(
