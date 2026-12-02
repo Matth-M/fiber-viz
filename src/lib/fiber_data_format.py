@@ -140,26 +140,6 @@ if __name__ == "__main__":
     loglevel = logging.DEBUG if args.debug else logging.WARNING
     logging.basicConfig(level=loglevel)
 
-    if True:  # 2 files test
-        filepath1 = Path(
-            "./data/SSFibermaleSh2KO28_26_10_26 social Phase.PHASE2 68_0-2026-10-26-183204.csv"
-        )
-        filepath2 = Path(
-            "./data/TestSh2WT88 social Phase.PHASE1 12_0-2026-10-01-171527.csv"
-        )
-        f = Path(
-            "../Sh2KO28_26_10_26/SSFibermaleSh2KO28_26_10_26 sugar Phase.PHASE2 74_0-2026-10-26-202148.csv"
-        )
-
-        df = parse_pyphotometry_csv(f)
-        df1 = parse_pyphotometry_csv(filepath1)
-        df2 = parse_pyphotometry_csv(filepath2)
-
-        out_dir = Path("out")
-        write = not args.dry_run
-        if write:
-            write_RWD_csv(df1, filepath1.stem, out_dir)
-            write_RWD_csv(df2, filepath2.stem, out_dir)
     if False:
         input_dir = args.directory
         now = datetime.now()
