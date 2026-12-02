@@ -146,23 +146,24 @@ def parse_area_from_logline(line: str):
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.DEBUG)
-    log87 = Path.cwd().joinpath("data/autres_manip/Manip_souris87/fullLog.txt")
-    t = datetime.fromisoformat("2026-01-23 15:25:48.812")
-    log_reader = FiberLogReader(log87)
-    area = log_reader.areas_from_timestamps(pd.Series([t]))
 
-    logger.debug(area)
-    logger.debug(log_reader.events["door_open"].__len__())
-    logger.debug(log_reader.events["door_open"].__len__())
-    logger.debug(log_reader.events["door_open"].keys())
-    logger.debug(log_reader.events["door_open"][6])
+    if False:
+        log87 = Path.cwd().joinpath("data/autres_manip/Manip_souris87/fullLog.txt")
+        t = datetime.fromisoformat("2026-01-23 15:25:48.812")
+        log_reader = FiberLogReader(log87)
+        area = log_reader.areas_from_timestamps(pd.Series([t]))
 
-    if False:  # log parsing
+        logger.debug(area)
+        logger.debug(log_reader.events["door_open"].__len__())
+        logger.debug(log_reader.events["door_open"].__len__())
+        logger.debug(log_reader.events["door_open"].keys())
+        logger.debug(log_reader.events["door_open"][6])
+
+    if True:  # log parsing
         log87 = Path.cwd().joinpath("data/autres_manip/Manip_souris87/fullLog.txt")
         log83 = Path.cwd().joinpath(
             "data/autres_manip/Manip_souris83/testLog - 2026-04-27Sh2Het83SSFiber.log.txt"
         )
-        area83, recordings83 = FiberLogReader(log83)
-        area87, recordings87 = FiberLogReader(log87)
-        print(area87.keys())
+        reader83 = FiberLogReader(log83)
+        reader87 = FiberLogReader(log87)
         breakpoint()
