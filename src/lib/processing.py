@@ -1,3 +1,4 @@
+import itertools as it
 import logging
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -5,7 +6,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.lib.constants import DEFAULT_AFTER_DELTA, DEFAULT_BASELINE_DELTA, SAMPLING_PERIOD
+from src.lib.constants import (
+    DEFAULT_AFTER_DELTA,
+    DEFAULT_BASELINE_DELTA,
+    SAMPLING_PERIOD,
+)
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
 from src.lib.FiberLogReader import FiberLogReader
 from src.lib.recordings import (
@@ -54,12 +59,15 @@ def mouse_export_auc_data(
     return pd.DataFrame(data)
 
 
+def datetime_from_row(row: pd.Series) -> datetime:
+    return row["date"].to_pydatetime()
+
+
 def auc_data(
     recording_path: Path,
     mode: FiberAcquisitionMode,
     log_reader: FiberLogReader,
-    baseline_event: EventCode,
-    end_event: EventCode,
+    events: list[str],
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
     dx=SAMPLING_PERIOD,
@@ -70,51 +78,62 @@ def auc_data(
         mode,
     )
     if err_msg:
-        return None, None, None, err_msg
+        return None, None, err_msg
 
     # Get recording as DataFrame
     df = parse_recording(recording_path, mode, log_reader)
     if df is None:
-        return None, None, None, err_msg
+        return None, None, err_msg
 
     df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
 
+    # TODO: DEBUG
+    if True:
+        events = df["Events"].dropna().unique()
+
+    # Sort selected events chronologically
+    events_rows = list(df[df["Events"].isin(events)].iterrows())
+
     # Baseline
-    baseline_opt = get_baseline(
-        df, recording_number, log_reader, baseline_event, baseline_delta
-    )
+    baseline_event_datetime = datetime_from_row(events_rows[0][1])
+    baseline_opt = get_baseline(df, baseline_event_datetime, baseline_delta)
     if baseline_opt:
         _, baseline_value = baseline_opt
     else:
         err_msg = f"Could not get baseline: {recording_number}, log: {log_reader.path}"
         logger.debug(err_msg)
-        return None, None, None, err_msg
+        return None, None, err_msg
     df["delta_f_baseline"] = df["delta_f"] - baseline_value
     df["delta_f_baseline_clipped"] = df["delta_f_baseline"].clip(lower=0)
 
-    # AUC between 2 selected events
-    baseline_event_datetime = log_reader.events[recording_number][baseline_event][0]
-    end_event_datetime = log_reader.events[recording_number][end_event][0]
-    df_between_events = df[
-        df["date"].between(baseline_event_datetime, end_event_datetime)
-    ]
-    auc_between = np.trapezoid(df_between_events["delta_f_baseline_clipped"], dx=dx)
-    between_events_duration = (
-        end_event_datetime - baseline_event_datetime
-    ).total_seconds()
-    normalized_auc_between = auc_between / between_events_duration
+    normalized_pairs_auc = []
+    # AUC between pairs of elements
+    for pair in it.pairwise(events_rows):
+        first_event_datetime = datetime_from_row(pair[0][1])
+        second_event_datetime = datetime_from_row(pair[1][1])
+        df_between_events = df[
+            df["date"].between(first_event_datetime, second_event_datetime)
+        ]
+        auc_between = np.trapezoid(df_between_events["delta_f_baseline_clipped"], dx=dx)
+        between_events_duration = (
+            second_event_datetime - first_event_datetime
+        ).total_seconds()
+        normalized_auc_between = auc_between / between_events_duration
+        normalized_pairs_auc.append(normalized_auc_between)
 
-    # AUC after end event
+    # AUC after last event + delta
+    last_event_datetime = datetime_from_row(events_rows[-1][1])
     df_after = df[
-        df["date"].between(end_event_datetime, end_event_datetime + after_delta)
+        df["date"].between(last_event_datetime, last_event_datetime + after_delta)
     ]
     auc_after = np.trapezoid(df_after["delta_f_baseline_clipped"], dx=dx)
     after_duration = (
-        end_event_datetime - end_event_datetime + after_delta
+        last_event_datetime - last_event_datetime + after_delta
     ).total_seconds()
     normalized_auc_after = auc_after / after_duration
+    normalized_pairs_auc.append(normalized_auc_after)
 
-    return df, auc_between, auc_after, None
+    return df, tuple(normalized_pairs_auc), None
 
 
 def delta_f(ch410, ch470):
@@ -123,29 +142,12 @@ def delta_f(ch410, ch470):
     return ((ch470 - isofit) / isofit) * 100
 
 
-def get_baseline_date(
-    recording_number: RecordingId,
-    log_reader: FiberLogReader,
-    baseline_event_code: EventCode,
-    baseline_delta=DEFAULT_BASELINE_DELTA,
-) -> datetime:
-    door_open_datetime: datetime = log_reader.events[recording_number][
-        baseline_event_code
-    ][0]
-    return door_open_datetime - baseline_delta
-
-
 def get_baseline(
     df: pd.DataFrame,
-    recording_number: RecordingId,
-    log_reader: FiberLogReader,
-    baseline_event_code: EventCode,
+    baseline_event_datetime: datetime,
     baseline_delta=timedelta(seconds=1.0),
 ) -> tuple[datetime, float] | None:
-    # Baseline
-    baseline_datetime = get_baseline_date(
-        recording_number, log_reader, baseline_event_code, baseline_delta
-    )
+    # Select first line matching baseline event, get its datetime
     if "delta_f" not in df:
         df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
 
@@ -153,11 +155,10 @@ def get_baseline(
         logger.debug("No date for samples for recordings: {recording_number}")
         return None
 
+    baseline_datetime = baseline_event_datetime - baseline_delta
     after_baseline_time_df = df[df["date"] >= baseline_datetime]
     if len(after_baseline_time_df) == 0:
-        logger.debug(
-            f"No samples after baseline: {recording_number} {baseline_datetime.isoformat()}"
-        )
+        logger.debug(f"No samples after baseline: {baseline_datetime.isoformat()}")
         return None
 
     baseline_value = after_baseline_time_df.iloc[0]["delta_f"]
@@ -218,24 +219,31 @@ if __name__ == "__main__":
         means = channel_means(mouse_folder, mode)
         breakpoint()
 
-    if False:
-        recording_csv = Path.cwd().joinpath(
-            "./data/autres_manip/Manip_souris83/Sh2Het86SSfiber270426 9/2026_04_27-16_50_59/Fluorescence.csv"
-        )
+    if True:
         mode = FiberAcquisitionMode.RWD
+        rec = Path.cwd().joinpath(
+            "data/autres_manip/Manip_souris83/Sh2Het86SSfiber270426 3/2026_04_27-16_42_54/Fluorescence.csv"
+        )
+        mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
         log = Path.cwd().joinpath(
             "data/autres_manip/Manip_souris83/testLog - 2026-04-27Sh2Het83SSFiber.log.txt"
         )
         log_reader = FiberLogReader(log)
-        recording_id = 9
-        events = log_reader.events[recording_id]
-        baseline_event = 8
-        end_event = 12
+        rec = mouse_folder.joinpath(
+            "Sh2Het86SSfiber270426 30/2026_04_27-18_30_00/Fluorescence.csv"
+        )
+
+        events = [
+            "poke sugar ok*1*0;poke sugar ok*1*1",
+            "poke social ok*1*0;poke social ok*1*1",
+            "enter in social*1*0;enter in social*1*1",
+        ]
         result = auc_data(
-            recording_csv,
+            rec,
             mode,
             log_reader,
-            baseline_event,
-            end_event,
+            events,
         )
+        breakpoint()
+
         print(result)
