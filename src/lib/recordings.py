@@ -94,8 +94,12 @@ def parse_name_number_from_full(fullname: str) -> tuple[str, RecordingId] | None
     return None
 
 
-def parse_name_number_from_path(path, mode) -> tuple[str, RecordingId] | None:
+def parse_name_number_from_path(
+    path: Path, mode: FiberAcquisitionMode
+) -> tuple[str, RecordingId] | None:
     fullname = get_fullname_component_from_fullpath(path, mode)
+    if fullname is None:
+        return None
     return parse_name_number_from_full(fullname)
 
 
