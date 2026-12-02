@@ -1,7 +1,6 @@
 import logging
 from pathlib import Path
 
-import pandas as pd
 import plotly.express as px
 from plotly import graph_objects as go
 
