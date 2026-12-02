@@ -187,15 +187,27 @@ def parse_samples_from_recordings(
 
 if __name__ == "__main__":
     setup_logging(debug=True)
-    pyphotometry_path = Path("data/autres_manip/Manip_souris87/Sh2WT87SS1b 10.csv")
-    rwd_path = Path.cwd().joinpath(
-        "data/autres_manip/Manip_souris83/Sh2Het86SSfiber270426 1/2026_04_27-16_41_10/Fluorescence.csv"
-    )
-    pyphotometry = get_fullname_component_from_fullpath(
-        pyphotometry_path, FiberAcquisitionMode.PYPHOTOMETRY
-    )
-    print(pyphotometry)
-    rwd = get_fullname_component_from_fullpath(rwd_path, FiberAcquisitionMode.RWD)
-    print(rwd)
 
-    print(parse_name_number_from_full(rwd), parse_name_number_from_full(pyphotometry))
+    if False:
+        pyphotometry_path = Path("data/autres_manip/Manip_souris87/Sh2WT87SS1b 10.csv")
+        rwd_path = Path.cwd().joinpath(
+            "data/autres_manip/Manip_souris83/Sh2Het86SSfiber270426 1/2026_04_27-16_41_10/Fluorescence.csv"
+        )
+        pyphotometry = get_fullname_component_from_fullpath(
+            pyphotometry_path, FiberAcquisitionMode.PYPHOTOMETRY
+        )
+        print(pyphotometry)
+        rwd = get_fullname_component_from_fullpath(rwd_path, FiberAcquisitionMode.RWD)
+        print(rwd)
+
+        print(
+            parse_name_number_from_full(rwd), parse_name_number_from_full(pyphotometry)
+        )
+
+    if True:
+        mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris88")
+        mode = FiberAcquisitionMode.RWD
+        records = get_recordings_mouse_folder(mouse_folder, mode)
+
+        log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
+        df = parse_recording(records[0][2], mode, log_reader)
