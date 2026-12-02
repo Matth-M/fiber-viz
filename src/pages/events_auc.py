@@ -188,17 +188,10 @@ def export_auc_csv(
     Input(f"{PAGE_NAME}mouse_folder", "value"),
     Input(f"{PAGE_NAME}recording_path", "value"),
     Input("mode_selection", "value"),
-    Input(f"{PAGE_NAME}baseline_event", "value"),
-    Input(f"{PAGE_NAME}end_event", "value"),
 )
-def update_events(mouse_folder, recording_path, mode, baseline_event, end_event):
-    if (
-        mouse_folder is None
-        or recording_path is None
-        or baseline_event is None
-        or end_event is None
-    ):
-        return [""]
+def update_events(mouse_folder, recording_path, mode):
+    if mouse_folder is None or recording_path is None:
+        return "", ""
     mouse_folder = Path(mouse_folder)
     recording_path = Path(recording_path)
     log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
@@ -208,7 +201,7 @@ def update_events(mouse_folder, recording_path, mode, baseline_event, end_event)
     if name_number_opt:
         _, recording_number = name_number_opt
     else:
-        return [""]
+        return "", ""
 
     events = log_reader.recording_events(recording_number)
     # Sort event by their code
