@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.lib.constants import DEFAULT_AFTER_DELTA, DEFAULT_BASELINE_DELTA
+from src.lib.constants import DEFAULT_AFTER_DELTA, DEFAULT_BASELINE_DELTA, SAMPLING_PERIOD
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
 from src.lib.FiberLogReader import FiberLogReader
 from src.lib.recordings import (
@@ -62,6 +62,7 @@ def auc_data(
     end_event: EventCode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
+    dx=SAMPLING_PERIOD,
 ):
     _, recording_number, err_msg = validate_recording(
         recording_path,
@@ -76,17 +77,42 @@ def auc_data(
     if df is None:
         return None, None, None, err_msg
 
-    df, auc_between, auc_after, err_msg = area_under_curve(
-        df,
-        recording_number,
-        log_reader,
-        baseline_event,
-        end_event,
-        baseline_delta,
-        after_delta,
+    df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
+
+    # Baseline
+    baseline_opt = get_baseline(
+        df, recording_number, log_reader, baseline_event, baseline_delta
     )
-    if err_msg:
+    if baseline_opt:
+        _, baseline_value = baseline_opt
+    else:
+        err_msg = f"Could not get baseline: {recording_number}, log: {log_reader.path}"
+        logger.debug(err_msg)
         return None, None, None, err_msg
+    df["delta_f_baseline"] = df["delta_f"] - baseline_value
+    df["delta_f_baseline_clipped"] = df["delta_f_baseline"].clip(lower=0)
+
+    # AUC between 2 selected events
+    baseline_event_datetime = log_reader.events[recording_number][baseline_event][0]
+    end_event_datetime = log_reader.events[recording_number][end_event][0]
+    df_between_events = df[
+        df["date"].between(baseline_event_datetime, end_event_datetime)
+    ]
+    auc_between = np.trapezoid(df_between_events["delta_f_baseline_clipped"], dx=dx)
+    between_events_duration = (
+        end_event_datetime - baseline_event_datetime
+    ).total_seconds()
+    normalized_auc_between = auc_between / between_events_duration
+
+    # AUC after end event
+    df_after = df[
+        df["date"].between(end_event_datetime, end_event_datetime + after_delta)
+    ]
+    auc_after = np.trapezoid(df_after["delta_f_baseline_clipped"], dx=dx)
+    after_duration = (
+        end_event_datetime - end_event_datetime + after_delta
+    ).total_seconds()
+    normalized_auc_after = auc_after / after_duration
 
     return df, auc_between, auc_after, None
 
