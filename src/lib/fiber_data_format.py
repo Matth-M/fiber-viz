@@ -17,6 +17,7 @@ SCALE_ANALOG_VALUE = 1 / 100
 
 CHANNELS = ["CH1-410", "CH1-470"]
 
+
 class FiberAcquisitionMode(Enum):
     PYPHOTOMETRY = "PYPHOTOMETRY"
     RWD = "RWD"
@@ -45,7 +46,7 @@ def parse_pyphotometry_csv(
 
     # Remove timestamp and events lines in the csv
     # Use the first timestamp line to get the start of recording
-    # Store events with the timestamps, the re add a column events
+    # Store events with the timestamps, then re add a column events
     # with events inserted at the right time from their absolute timestamp
     # and the start timestamp
     cleaned_content: list[str] = []
