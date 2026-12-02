@@ -45,6 +45,7 @@ def parse_recording(
     mode: FiberAcquisitionMode,
     log_reader: FiberLogReader,
 ) -> pd.DataFrame | None:
+    assert isinstance(mode, FiberAcquisitionMode)
     match mode:
         case FiberAcquisitionMode.PYPHOTOMETRY:
             df = parse_pyphotometry_csv(filepath)
@@ -75,6 +76,7 @@ def parse_recording(
 
 
 def get_fullname_component_from_fullpath(path: Path, mode: FiberAcquisitionMode) -> str:
+    assert isinstance(mode, FiberAcquisitionMode)
     match mode:
         case FiberAcquisitionMode.RWD:
             name = path.parent.parent.name
