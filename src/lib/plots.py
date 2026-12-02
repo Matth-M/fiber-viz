@@ -158,7 +158,7 @@ if __name__ == "__main__":
     parser.add_argument("--show", "-s", action="store_true")
     args = parser.parse_args()
 
-    if False:
+    if True:
         mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
 
         recording1 = mouse_folder.joinpath(
@@ -178,13 +178,25 @@ if __name__ == "__main__":
 
         mode = FiberAcquisitionMode.RWD
 
-        fig = auc_plot(recording, mouse_folder, mode)
+        log = find_log_from_mouse_folder(mouse_folder)
+        log_reader = FiberLogReader(log)
+        baseline_event = 8
+        end_event = 12
+        fig, auc_between, auc_after, err_msg = auc_plot(
+            recording,
+            log_reader,
+            baseline_event,
+            end_event,
+            mode,
+        )
 
         if args.show:
             if fig:
                 fig.show()
+            else:
+                logger.debug(err_msg)
 
-    if True:
+    if False:
         mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
         mode = FiberAcquisitionMode.RWD
 

@@ -232,17 +232,21 @@ if __name__ == "__main__":
         df = parse_recording(recording_csv, FiberAcquisitionMode.RWD)
         be, af = area_under_curve(df, log_reader, recording)
 
-    if False:
+    if True:
         mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris83")
         mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris87")
         mode = FiberAcquisitionMode.PYPHOTOMETRY
+        baseline = 8
+        end = 12
         df = mouse_export_auc_data(
             mouse_folder,
             mode,
+            baseline,
+            end,
         )
         print(df)
 
-    if True:
+    if False:
         mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris87")
         mode = FiberAcquisitionMode.PYPHOTOMETRY
 
@@ -251,3 +255,25 @@ if __name__ == "__main__":
 
         means = channel_means(mouse_folder, mode)
         breakpoint()
+
+    if False:
+        recording_csv = Path.cwd().joinpath(
+            "./data/autres_manip/Manip_souris83/Sh2Het86SSfiber270426 9/2026_04_27-16_50_59/Fluorescence.csv"
+        )
+        mode = FiberAcquisitionMode.RWD
+        log = Path.cwd().joinpath(
+            "data/autres_manip/Manip_souris83/testLog - 2026-04-27Sh2Het83SSFiber.log.txt"
+        )
+        log_reader = FiberLogReader(log)
+        recording_id = 9
+        events = log_reader.events[recording_id]
+        baseline_event = 8
+        end_event = 12
+        result = auc_data(
+            recording_csv,
+            mode,
+            log_reader,
+            baseline_event,
+            end_event,
+        )
+        print(result)
