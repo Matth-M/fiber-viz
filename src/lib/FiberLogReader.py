@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.lib.types import EventCode, RecordingId
+from src.lib.types import Event, EventCode, RecordingId
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +58,11 @@ class FiberLogReader(object):
                 event_name = groups["event_name"]
                 if recording_number not in events:
                     events[recording_number] = {}
-                events[recording_number][event_code] = (timestamp, event_name)
+                events[recording_number][event_code] = Event(
+                    timestamp,
+                    event_code,
+                    event_name,
+                )
                 continue
 
         self.areas = {
@@ -70,7 +74,7 @@ class FiberLogReader(object):
             "record_number": np.array(recordings["record_number"]),
         }
 
-        self.events: dict[RecordingId, dict[EventCode, tuple[datetime, str]]] = events
+        self.events: dict[RecordingId, dict[EventCode, Event]] = events
         self.path = log
 
     def recording_events(self, recording: RecordingId) -> dict:
