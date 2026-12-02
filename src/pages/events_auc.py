@@ -144,10 +144,8 @@ def export_auc_csv(
     baseline,
     after_out_duration,
 ):
-    #TODO
+    # TODO
     # Which event do we use to extract csv with auc data ?
-
-
 
     # Check that button has been clicked
     if (
