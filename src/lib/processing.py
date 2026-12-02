@@ -15,6 +15,7 @@ from src.lib.recordings import (
     parse_recording,
     validate_recording,
 )
+from src.lib.types import EventCode
 from src.utils import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -23,7 +24,8 @@ logger = logging.getLogger(__name__)
 def mouse_export_auc_data(
     mouse_folder: Path,
     mode: FiberAcquisitionMode,
-    baseline_event_code: EventCode,
+    baseline_event: EventCode,
+    end_event: EventCode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
 ) -> pd.DataFrame:
@@ -33,7 +35,13 @@ def mouse_export_auc_data(
         mouse_folder, mode
     ):
         _, auc_between, auc_after, err_msg = auc_data(
-            recording_path, mode, log_reader, baseline_delta, after_out_door_delta
+            recording_path,
+            mode,
+            log_reader,
+            baseline_event,
+            end_event,
+            baseline_delta,
+            after_delta,
         )
         if err_msg:
             logger.warning(err_msg)
@@ -50,6 +58,8 @@ def auc_data(
     recording_path: Path,
     mode: FiberAcquisitionMode,
     log_reader: FiberLogReader,
+    baseline_event: EventCode,
+    end_event: EventCode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
 ):
@@ -66,15 +76,17 @@ def auc_data(
     if df is None:
         return None, None, None, err_msg
 
-    baseline_opt = get_baseline(df, log_reader, recording_number, baseline_delta)
-    if baseline_opt:
-        baseline_time, baseline = baseline_opt
-    else:
-        return None, None, None, "Could not get baseline"
-
-    df, auc_between, auc_after = area_under_curve(
-        df, log_reader, recording_number, baseline_delta, after_out_door_delta
+    df, auc_between, auc_after, err_msg = area_under_curve(
+        df,
+        recording_number,
+        log_reader,
+        baseline_event,
+        end_event,
+        baseline_delta,
+        after_delta,
     )
+    if err_msg:
+        return None, None, None, err_msg
 
     return df, auc_between, auc_after, None
 
@@ -88,20 +100,26 @@ def delta_f(ch410, ch470):
 def get_baseline_date(
     recording_number: RecordingId,
     log_reader: FiberLogReader,
+    baseline_event_code: EventCode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
 ) -> datetime:
-    door_open_datetime = log_reader.events["door_open"][recording_number]
+    door_open_datetime: datetime = log_reader.events[recording_number][
+        baseline_event_code
+    ][0]
     return door_open_datetime - baseline_delta
 
 
 def get_baseline(
     df: pd.DataFrame,
-    log_reader: FiberLogReader,
     recording_number: RecordingId,
+    log_reader: FiberLogReader,
+    baseline_event_code: EventCode,
     baseline_delta=timedelta(seconds=1.0),
 ) -> tuple[datetime, float] | None:
     # Baseline
-    baseline_datetime = get_baseline_date(recording_number, log_reader, baseline_delta)
+    baseline_datetime = get_baseline_date(
+        recording_number, log_reader, baseline_event_code, baseline_delta
+    )
     if "delta_f" not in df:
         df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
 
@@ -111,7 +129,9 @@ def get_baseline(
 
     after_baseline_time_df = df[df["date"] >= baseline_datetime]
     if len(after_baseline_time_df) == 0:
-        logger.debug(f"No samples after baseline: {recording_number}")
+        logger.debug(
+            f"No samples after baseline: {recording_number} {baseline_datetime.isoformat()}"
+        )
         return None
 
     baseline_value = after_baseline_time_df.iloc[0]["delta_f"]
@@ -121,45 +141,53 @@ def get_baseline(
 
 def area_under_curve(
     df: pd.DataFrame,
-    log_reader: FiberLogReader,
     recording_number: int,
+    log_reader: FiberLogReader,
+    baseline_event: EventCode,
+    end_event: EventCode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
-    after_out_door_delta=DEFAULT_AFTER_OUT_DELTA,
+    after_delta=DEFAULT_AFTER_DELTA,
     dx=0.02,  # 1 sample every 0.02 second
 ):
 
     df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
 
     # Baseline
-    baseline_opt = get_baseline(df, log_reader, recording_number, baseline_delta)
+    baseline_opt = get_baseline(
+        df, recording_number, log_reader, baseline_event, baseline_delta
+    )
     if baseline_opt:
         _, baseline_value = baseline_opt
     else:
-        return None
+        err_msg = f"Could not get baseline: {recording_number}, log: {log_reader.path}"
+        logger.debug(err_msg)
+        return None, None, None, err_msg
     df["delta_f_baseline"] = df["delta_f"] - baseline_value
     df["delta_f_baseline_clipped"] = df["delta_f_baseline"].clip(lower=0)
 
-    # AUC between door_open and animal_out events
-    door_open_datetime = log_reader.events["door_open"][recording_number]
-    animal_out_datetime = log_reader.events["animal_out"][recording_number]
-    df_between_events = df[df["date"].between(door_open_datetime, animal_out_datetime)]
+    # AUC between 2 selected events
+    baseline_event_datetime = log_reader.events[recording_number][baseline_event][0]
+    end_event_datetime = log_reader.events[recording_number][end_event][0]
+    df_between_events = df[
+        df["date"].between(baseline_event_datetime, end_event_datetime)
+    ]
     auc_between = np.trapezoid(df_between_events["delta_f_baseline_clipped"], dx=dx)
-    between_events_duration = (animal_out_datetime - door_open_datetime).total_seconds()
+    between_events_duration = (
+        end_event_datetime - baseline_event_datetime
+    ).total_seconds()
     normalized_auc_between = auc_between / between_events_duration
 
-    # AUC  animal_out after event
+    # AUC after end event
     df_after = df[
-        df["date"].between(
-            animal_out_datetime, animal_out_datetime + after_out_door_delta
-        )
+        df["date"].between(end_event_datetime, end_event_datetime + after_delta)
     ]
     auc_after = np.trapezoid(df_after["delta_f_baseline_clipped"], dx=dx)
     after_duration = (
-        animal_out_datetime - animal_out_datetime + after_out_door_delta
+        end_event_datetime - end_event_datetime + after_delta
     ).total_seconds()
     normalized_auc_after = auc_after / after_duration
 
-    return df, normalized_auc_between, normalized_auc_after
+    return df, normalized_auc_between, normalized_auc_after, None
 
 
 def channel_means(

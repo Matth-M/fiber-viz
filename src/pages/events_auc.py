@@ -168,6 +168,7 @@ def export_auc_csv(
         mouse_folder,
         mode,
         baseline_event,
+        end_event,
         baseline_delta,
         after_out_delta,
     )

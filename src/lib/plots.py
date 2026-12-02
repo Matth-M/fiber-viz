@@ -13,6 +13,7 @@ from src.lib.recordings import (
     find_log_from_mouse_folder,
     validate_recording,
 )
+from src.lib.types import EventCode
 from src.utils import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -21,6 +22,8 @@ logger = logging.getLogger(__name__)
 def auc_plot(
     recording_path: Path,
     log_reader: FiberLogReader,
+    baseline_event: EventCode,
+    end_event: EventCode,
     mode: FiberAcquisitionMode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
@@ -31,7 +34,13 @@ def auc_plot(
         return None, None, None, err_msg
 
     df, auc_between, auc_after, err_msg = auc_data(
-        recording_path, mode, log_reader, baseline_delta, after_out_door_delta
+        recording_path,
+        mode,
+        log_reader,
+        baseline_event,
+        end_event,
+        baseline_delta,
+        after_delta,
     )
     if err_msg:
         logger.debug(err_msg)
@@ -42,7 +51,9 @@ def auc_plot(
     fig.add_trace(go.Scatter(x=time_series_s, y=df["delta_f"], name="Delta f"))
 
     # Baseline horizontal line
-    baseline_opt = get_baseline(df, log_reader, recording_number, baseline_delta)
+    baseline_opt = get_baseline(
+        df, recording_number, log_reader, baseline_event, baseline_delta
+    )
     if baseline_opt:
         baseline_time, baseline = baseline_opt
     else:
@@ -74,9 +85,9 @@ def auc_plot(
         logger.debug(err_msg)
         return None, None, None, err_msg
 
-    # Door open
-    door_open_event_datetime = log_reader.events["door_open"][recording_number]
-    door_open_x = (door_open_event_datetime - recording_start).total_seconds()
+    # Baseline event
+    baseline_event_datetime = log_reader.events[recording_number][baseline_event][0]
+    door_open_x = (baseline_event_datetime - recording_start).total_seconds()
     fig.add_vline(
         x=door_open_x,
         line_width=3,
@@ -85,11 +96,11 @@ def auc_plot(
         annotation_text="door_open",
     )
 
-    # Animal out
-    animal_out_event_datetime = log_reader.events["animal_out"][recording_number]
-    animal_out_x = (animal_out_event_datetime - recording_start).total_seconds()
+    # End event
+    end_event_datetime = log_reader.events[recording_number][end_event][0]
+    end_event_x = (end_event_datetime - recording_start).total_seconds()
     fig.add_vline(
-        x=animal_out_x,
+        x=end_event_x,
         line_width=3,
         line_dash="dash",
         line_color="red",
@@ -97,15 +108,15 @@ def auc_plot(
     )
 
     # After out end
-    after_out_x = (
-        animal_out_event_datetime + after_out_door_delta - recording_start
+    after_end_event_x = (
+        end_event_datetime + after_delta - recording_start
     ).total_seconds()
     fig.add_vline(
-        x=after_out_x,
+        x=after_end_event_x,
         line_width=3,
         line_dash="dash",
         line_color="brown",
-        annotation_text=f"animal_out + {after_out_door_delta.total_seconds()}s",
+        annotation_text=f"animal_out + {after_delta.total_seconds()}s",
     )
 
     fig.update_layout(
