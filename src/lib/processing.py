@@ -165,57 +165,6 @@ def get_baseline(
     return baseline_datetime, baseline_value
 
 
-def area_under_curve(
-    df: pd.DataFrame,
-    recording_number: int,
-    log_reader: FiberLogReader,
-    baseline_event: EventCode,
-    end_event: EventCode,
-    baseline_delta=DEFAULT_BASELINE_DELTA,
-    after_delta=DEFAULT_AFTER_DELTA,
-    dx=0.02,  # 1 sample every 0.02 second
-):
-
-    df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
-
-    # Baseline
-    baseline_opt = get_baseline(
-        df, recording_number, log_reader, baseline_event, baseline_delta
-    )
-    if baseline_opt:
-        _, baseline_value = baseline_opt
-    else:
-        err_msg = f"Could not get baseline: {recording_number}, log: {log_reader.path}"
-        logger.debug(err_msg)
-        return None, None, None, err_msg
-    df["delta_f_baseline"] = df["delta_f"] - baseline_value
-    df["delta_f_baseline_clipped"] = df["delta_f_baseline"].clip(lower=0)
-
-    # AUC between 2 selected events
-    baseline_event_datetime = log_reader.events[recording_number][baseline_event][0]
-    end_event_datetime = log_reader.events[recording_number][end_event][0]
-    df_between_events = df[
-        df["date"].between(baseline_event_datetime, end_event_datetime)
-    ]
-    auc_between = np.trapezoid(df_between_events["delta_f_baseline_clipped"], dx=dx)
-    between_events_duration = (
-        end_event_datetime - baseline_event_datetime
-    ).total_seconds()
-    normalized_auc_between = auc_between / between_events_duration
-
-    # AUC after end event
-    df_after = df[
-        df["date"].between(end_event_datetime, end_event_datetime + after_delta)
-    ]
-    auc_after = np.trapezoid(df_after["delta_f_baseline_clipped"], dx=dx)
-    after_duration = (
-        end_event_datetime - end_event_datetime + after_delta
-    ).total_seconds()
-    normalized_auc_after = auc_after / after_duration
-
-    return df, normalized_auc_between, normalized_auc_after, None
-
-
 def channel_means(
     mouse_folder: Path,
     mode: FiberAcquisitionMode,
@@ -246,19 +195,6 @@ if __name__ == "__main__":
     setup_logging(debug=True)
 
     if False:
-        log = Path.cwd().joinpath(
-            "data/autres_manip/Manip_souris83/testLog - 2026-04-27Sh2Het83SSFiber.log.txt"
-        )
-        recording_csv = Path.cwd().joinpath(
-            "./data/autres_manip/Manip_souris83/Sh2Het86SSfiber270426 9/2026_04_27-16_50_59/Fluorescence.csv"
-        )
-        recording = 9
-
-        log_reader = FiberLogReader(log)
-        df = parse_recording(recording_csv, FiberAcquisitionMode.RWD)
-        be, af = area_under_curve(df, log_reader, recording)
-
-    if True:
         mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris83")
         mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris87")
         mode = FiberAcquisitionMode.PYPHOTOMETRY
