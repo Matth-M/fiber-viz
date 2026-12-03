@@ -7,11 +7,9 @@ from dash import Input, Output, callback, dcc, html
 from plotly import graph_objects as go
 
 from src.lib.fiber_data_format import FiberAcquisitionMode
-from src.lib.FiberLogReader import FiberLogReader
 from src.lib.plots import auc_plot
 from src.lib.processing import mouse_export_auc_data
 from src.lib.recordings import (
-    find_log_from_mouse_folder,
     get_recording_events,
     get_recordings_mouse_folder,
     parse_name_number_from_path,
@@ -164,8 +162,6 @@ def export_auc_csv(
     df = mouse_export_auc_data(
         mouse_folder,
         mode,
-        baseline_event,
-        end_event,
         baseline_delta,
         after_out_delta,
     )
@@ -182,16 +178,13 @@ def export_auc_csv(
 
 @callback(
     Output(f"{PAGE_NAME}events", "options"),
-    Input(f"{PAGE_NAME}mouse_folder", "value"),
     Input(f"{PAGE_NAME}recording_path", "value"),
     Input("mode_selection", "value"),
 )
-def update_events(mouse_folder, recording_path, mode):
-    if mouse_folder is None or recording_path is None:
+def update_events(recording_path, mode):
+    if recording_path is None:
         return "", ""
-    mouse_folder = Path(mouse_folder)
     recording_path = Path(recording_path)
-    log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
     mode = FiberAcquisitionMode(mode)
 
     name_number_opt = parse_name_number_from_path(recording_path, mode)
@@ -200,7 +193,7 @@ def update_events(mouse_folder, recording_path, mode):
     else:
         return "", ""
 
-    events = get_recording_events(recording_path, mode, log_reader)
+    events = get_recording_events(recording_path, mode)
     if events is None:
         return [""]
     else:
@@ -212,7 +205,6 @@ def update_events(mouse_folder, recording_path, mode):
     Output("auc", "children"),
     Output("warning", "children"),
     Input(f"{PAGE_NAME}recording_path", "value"),
-    Input(f"{PAGE_NAME}mouse_folder", "value"),
     Input("mode_selection", "value"),
     Input(f"{PAGE_NAME}events", "value"),
     Input("baseline_slider", "value"),
@@ -220,13 +212,12 @@ def update_events(mouse_folder, recording_path, mode):
 )
 def update_boxplot(
     recording,
-    mouse_folder,
     mode,
     events,
     baseline_slider,
     after_slider,
 ):
-    if not recording or not mouse_folder or not events:
+    if not recording or not events:
         return go.Figure(), "", ""
     recording = Path(recording)
 
@@ -235,12 +226,9 @@ def update_boxplot(
     # Plot Data
     baseline_slider = timedelta(seconds=float(baseline_slider))
     after_delta = timedelta(seconds=float(after_slider))
-    mouse_folder = Path(mouse_folder)
 
-    log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
     fig, auc_pairs, error_msg = auc_plot(
         recording,
-        log_reader,
         events,
         mode,
         baseline_slider,

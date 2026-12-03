@@ -7,12 +7,11 @@ from plotly import graph_objects as go
 from src.lib.constants import DEFAULT_AFTER_DELTA, DEFAULT_BASELINE_DELTA
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
 from src.lib.FiberLogReader import FiberLogReader
-from src.lib.processing import auc_data, channel_means, datetime_from_row, get_baseline
+from src.lib.processing import auc_data, channel_means, get_baseline, timestamp_from_row
 from src.lib.recordings import (
     find_log_from_mouse_folder,
     validate_recording,
 )
-from src.lib.types import EventCode
 from src.utils import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -20,13 +19,12 @@ logger = logging.getLogger(__name__)
 
 def auc_plot(
     recording_path: Path,
-    log_reader: FiberLogReader,
     events: list[str],
     mode: FiberAcquisitionMode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
 ):
-    _, recording_number, err_msg = validate_recording(recording_path, log_reader, mode)
+    _, recording_number, err_msg = validate_recording(recording_path, mode)
     if err_msg:
         logger.debug(err_msg)
         return None, None, None, err_msg
@@ -34,7 +32,6 @@ def auc_plot(
     df, auc_pairs, err_msg = auc_data(
         recording_path,
         mode,
-        log_reader,
         events,
         baseline_delta,
         after_delta,
@@ -51,22 +48,18 @@ def auc_plot(
 
     # Baseline horizontal line
     baseline_event = events_rows[0]
-    baseline_event_datetime = datetime_from_row(baseline_event)
-    baseline_opt = get_baseline(df, baseline_event_datetime, baseline_delta)
+    baseline_event_timestamp = timestamp_from_row(baseline_event)
+    baseline_opt = get_baseline(df, baseline_event_timestamp, baseline_delta)
     if baseline_opt:
-        baseline_time, baseline = baseline_opt
+        baseline_timestamp, baseline = baseline_opt
     else:
         err_msg = f"Could not get baseline for recording {recording_number}."
         logger.debug(err_msg)
         return None, None, None, err_msg
 
-    # Check if date is present in the dataframe
-    if not all(df["date"]):
-        err_msg = f"No timestamps for samples for recording {recording_number}."
-        logger.debug(err_msg)
-        return None, None, None, err_msg
-
-    time_baseline_s = df[df["date"] >= baseline_time]["TimeStamp"].dt.total_seconds()
+    time_baseline_s = df[df["TimeStamp"] >= baseline_timestamp][
+        "TimeStamp"
+    ].dt.total_seconds()
     baseline_y = [baseline] * (len(time_baseline_s))
     fig.add_trace(
         go.Scatter(
@@ -77,15 +70,8 @@ def auc_plot(
         )
     )
 
-    recording_start = log_reader.recording_start(recording_number)
-    # Check if date is present in the dataframe
-    if recording_start is None:
-        err_msg = f"Could not find recording start for {recording_number}."
-        logger.debug(err_msg)
-        return None, None, None, err_msg
-
     # Baseline event
-    baseline_event_x = (baseline_event_datetime - recording_start).total_seconds()
+    baseline_event_x = baseline_event_timestamp.total_seconds()
     fig.add_vline(
         x=baseline_event_x,
         line_width=3,
@@ -96,9 +82,9 @@ def auc_plot(
 
     # Add vline for each intermediate events
     for row in events_rows[1:]:
-        event_datetime = datetime_from_row(row)
+        event_datetime = timestamp_from_row(row)
         event_name = row["Events"]
-        end_event_x = (event_datetime - recording_start).total_seconds()
+        end_event_x = event_datetime.total_seconds()
         fig.add_vline(
             x=end_event_x,
             line_width=3,
@@ -109,10 +95,8 @@ def auc_plot(
 
     # After out end
     end_event_row = events_rows[-1]
-    end_event_datetime = datetime_from_row(end_event_row)
-    after_end_event_x = (
-        end_event_datetime + after_delta - recording_start
-    ).total_seconds()
+    end_event_timestamp = timestamp_from_row(end_event_row)
+    after_end_event_x = (end_event_timestamp + after_delta).total_seconds()
     fig.add_vline(
         x=after_end_event_x,
         line_width=3,
@@ -181,12 +165,9 @@ if __name__ == "__main__":
 
         mode = FiberAcquisitionMode.RWD
 
-        log = find_log_from_mouse_folder(mouse_folder)
-        log_reader = FiberLogReader(log)
         events = ["enter in sugar*1*0;enter in sugar*1*1"]
         fig, auc_pairs, err_msg = auc_plot(
             recording,
-            log_reader,
             events,
             mode,
         )

@@ -16,9 +16,7 @@ from src.utils import setup_logging
 logger = logging.getLogger(__name__)
 
 
-def validate_recording(
-    recording: Path, log_reader: FiberLogReader, mode: FiberAcquisitionMode
-):
+def validate_recording(recording: Path, mode: FiberAcquisitionMode):
     # Validate recording
     name_number = parse_name_number_from_path(recording, mode)
     if name_number:
@@ -27,7 +25,7 @@ def validate_recording(
         error_message = f"Could not parse recording number: {recording}"
         logger.debug(error_message)
         return None, None, error_message
-    valid = recording_has_events(recording_number, log_reader)
+    valid = recording_has_events(recording, mode)
     if not valid:
         error_message = f"Recording has no parsed events: {recording}"
         logger.debug(error_message)
@@ -36,24 +34,23 @@ def validate_recording(
 
 
 def get_recording_events(
-    recording: Path, mode: FiberAcquisitionMode, log_reader: FiberLogReader
+    recording: Path, mode: FiberAcquisitionMode
 ) -> list[str] | None:
-    df = parse_recording(recording, mode, log_reader)
+    df = parse_recording(recording, mode)
     if df is None:
         return None
 
     return df["Events"].dropna().unique()
 
 
-def recording_has_events(recording: RecordingId, log_reader: FiberLogReader):
+def recording_has_events(recording: Path, mode: FiberAcquisitionMode):
     """Check if this recording has parsed events."""
-    return len(log_reader.events[recording]) > 0
+    return get_recording_events(recording, mode) is not None
 
 
 def parse_recording(
     filepath: Path,
     mode: FiberAcquisitionMode,
-    log_reader: FiberLogReader,
 ) -> pd.DataFrame | None:
     assert isinstance(mode, FiberAcquisitionMode)
     match mode:
@@ -68,17 +65,6 @@ def parse_recording(
         _, recording_number = name_number_result
     else:
         return None
-
-    # Find recording start timestamp
-    recording_start = log_reader.recording_start(recording_number)
-    if recording_start is not None:
-        df["date"] = pd.to_datetime(
-            df["TimeStamp"],
-            unit="ms",
-            origin=recording_start,
-        )
-    else:
-        df["date"] = None
 
     # Convert timestamp to timedelta
     df["TimeStamp"] = pd.to_timedelta(df["TimeStamp"], unit="ms")
