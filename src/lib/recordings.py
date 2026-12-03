@@ -26,6 +26,7 @@ def validate_recording(recording: Path, mode: FiberAcquisitionMode):
         logger.debug(error_message)
         return None, None, error_message
     valid = recording_has_events(recording, mode)
+    logger.debug(recording)
     if not valid:
         error_message = f"Recording has no parsed events: {recording}"
         logger.debug(error_message)

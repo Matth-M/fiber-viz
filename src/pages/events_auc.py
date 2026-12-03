@@ -217,7 +217,7 @@ def update_boxplot(
     baseline_slider,
     after_slider,
 ):
-    if not recording or not events:
+    if not recording or not events or len(events) == 0:
         return go.Figure(), "", ""
     recording = Path(recording)
 

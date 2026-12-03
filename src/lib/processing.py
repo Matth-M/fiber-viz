@@ -69,19 +69,31 @@ def auc_data(
     after_delta=DEFAULT_AFTER_DELTA,
     dx=SAMPLING_PERIOD,
 ):
+    if len(events) == 0:
+        err_msg = "No events selected."
+        logger.debug(err_msg)
+        return None, None, err_msg
+
     _, recording_number, err_msg = validate_recording(recording_path, mode)
     if err_msg:
+        logger.debug(err_msg)
         return None, None, err_msg
 
     # Get recording as DataFrame
     df = parse_recording(recording_path, mode)
     if df is None:
+        err_msg = f"Couldn't parse recording {recording_path}"
+        logger.debug(err_msg)
         return None, None, err_msg
 
     df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
 
     # Sort selected events chronologically
     events_rows = list(df[df["Events"].isin(events)].iterrows())
+    if len(events_rows) == 0:
+        err_msg = f"Events {events} not found in recording csv."
+        logger.debug(err_msg)
+        return None, None, err_msg
 
     # Baseline
     baseline_event_timestamp = timestamp_from_row(events_rows[0][1])
