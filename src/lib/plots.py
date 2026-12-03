@@ -6,10 +6,8 @@ from plotly import graph_objects as go
 
 from src.lib.constants import DEFAULT_AFTER_DELTA, DEFAULT_BASELINE_DELTA
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
-from src.lib.FiberLogReader import FiberLogReader
 from src.lib.processing import auc_data, channel_means, get_baseline, timestamp_from_row
 from src.lib.recordings import (
-    find_log_from_mouse_folder,
     validate_recording,
 )
 from src.utils import setup_logging

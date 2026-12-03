@@ -217,7 +217,7 @@ def make_smoothing_graph(
             )
         )
         fig.update_layout(
-            title=f"Find_peaks algorithm",
+            title="Find_peaks algorithm",
             xaxis_title="time (ms)",
             yaxis_title="percentage",
         )
@@ -239,7 +239,7 @@ def make_smoothing_graph(
             )
         )
         fig.update_layout(
-            title=f"PeakUtils algorithm",
+            title="PeakUtils algorithm",
             xaxis_title="time (ms)",
             yaxis_title="percentage",
         )

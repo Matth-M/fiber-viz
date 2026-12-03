@@ -207,4 +207,4 @@ if __name__ == "__main__":
         records = get_recordings_mouse_folder(mouse_folder, mode)
 
         log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
-        df = parse_recording(records[0][2], mode, log_reader)
+        df = parse_recording(records[0][2], mode)
