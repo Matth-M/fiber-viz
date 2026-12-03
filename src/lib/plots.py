@@ -68,11 +68,17 @@ def auc_plot(
         )
     )
 
+    text_angle = 30
+    line_width = 3
+    annotation_position = "top right"
+
     # Baseline event
     baseline_event_x = baseline_event_timestamp.total_seconds()
     fig.add_vline(
         x=baseline_event_x,
-        line_width=3,
+        line_width=line_width,
+        annotation_textangle=text_angle,
+        annotation_position=annotation_position,
         line_dash="dash",
         line_color="green",
         annotation_text=baseline_event["Events"],
@@ -85,7 +91,9 @@ def auc_plot(
         end_event_x = event_datetime.total_seconds()
         fig.add_vline(
             x=end_event_x,
-            line_width=3,
+            line_width=line_width,
+            annotation_textangle=text_angle,
+            annotation_position=annotation_position,
             line_dash="dash",
             line_color="red",
             annotation_text=event_name,
@@ -97,7 +105,9 @@ def auc_plot(
     after_end_event_x = (end_event_timestamp + after_delta).total_seconds()
     fig.add_vline(
         x=after_end_event_x,
-        line_width=3,
+        line_width=line_width,
+        annotation_textangle=text_angle,
+        annotation_position=annotation_position,
         line_dash="dash",
         line_color="brown",
         annotation_text=f"{end_event_row['Events']} + {after_delta.total_seconds()}s",
