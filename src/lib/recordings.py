@@ -35,6 +35,16 @@ def validate_recording(
     return mouse_name, recording_number, None
 
 
+def get_recording_events(
+    recording: Path, mode: FiberAcquisitionMode, log_reader: FiberLogReader
+) -> list[str] | None:
+    df = parse_recording(recording, mode, log_reader)
+    if df is None:
+        return None
+
+    return df["Events"].dropna().unique()
+
+
 def recording_has_events(recording: RecordingId, log_reader: FiberLogReader):
     """Check if this recording has parsed events."""
     return len(log_reader.events[recording]) > 0

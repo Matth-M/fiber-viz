@@ -12,6 +12,7 @@ from src.lib.plots import auc_plot
 from src.lib.processing import mouse_export_auc_data
 from src.lib.recordings import (
     find_log_from_mouse_folder,
+    get_recording_events,
     get_recordings_mouse_folder,
     parse_name_number_from_path,
 )
@@ -48,13 +49,9 @@ layout = html.Div(
                     id=f"{PAGE_NAME}recording_path",
                     placeholder="Select a recording",
                 ),
-                dcc.Dropdown(
-                    id=f"{PAGE_NAME}baseline_event",
-                    placeholder="select an event",
-                ),
-                dcc.Dropdown(
-                    id=f"{PAGE_NAME}end_event",
-                    placeholder="select an event",
+                dcc.Checklist(
+                    id=f"{PAGE_NAME}events",
+                    options=[""],
                 ),
                 dcc.Button("Export csv", id="export_btn"),
                 # Used to know if the button was clicked or if it's the other input that trigger the export callback
@@ -125,8 +122,7 @@ def graph_file(mouse_folder, mode):
     Input(f"{PAGE_NAME}root_folder", "value"),
     Input(f"{PAGE_NAME}mouse_folder", "value"),
     Input("mode_selection", "value"),
-    Input(f"{PAGE_NAME}baseline_event", "value"),
-    Input(f"{PAGE_NAME}end_event", "value"),
+    Input(f"{PAGE_NAME}events", "value"),
     Input("last_export_click", "data"),
     Input("export_btn", "n_clicks"),
     Input("baseline_slider", "value"),
@@ -137,8 +133,7 @@ def export_auc_csv(
     root_folder,
     mouse_folder,
     mode,
-    baseline_event,
-    end_event,
+    events,
     n_clicks_stored,
     n_clicks,
     baseline,
@@ -153,7 +148,6 @@ def export_auc_csv(
         or n_clicks <= n_clicks_stored
         or not root_folder
         or not mouse_folder
-        or not baseline_event
     ):
         return dash.no_update, n_clicks_stored
 
@@ -187,8 +181,7 @@ def export_auc_csv(
 
 
 @callback(
-    Output(f"{PAGE_NAME}baseline_event", "options"),
-    Output(f"{PAGE_NAME}end_event", "options"),
+    Output(f"{PAGE_NAME}events", "options"),
     Input(f"{PAGE_NAME}mouse_folder", "value"),
     Input(f"{PAGE_NAME}recording_path", "value"),
     Input("mode_selection", "value"),
@@ -207,23 +200,11 @@ def update_events(mouse_folder, recording_path, mode):
     else:
         return "", ""
 
-    events = log_reader.recording_events(recording_number)
-    # Sort event by their code
-    sorted_events = sorted(
-        [
-            (event_code, timestamp, event_name)
-            for event_code, (timestamp, event_name) in events.items()
-        ],
-        key=lambda x: x[0],
-    )
-    event_options = [
-        {
-            "label": f"[{event_code}]: {event_name}",
-            "value": event_code,
-        }
-        for event_code, _, event_name in sorted_events
-    ]
-    return event_options, event_options
+    events = get_recording_events(recording_path, mode, log_reader)
+    if events is None:
+        return [""]
+    else:
+        return events
 
 
 @callback(
@@ -233,8 +214,7 @@ def update_events(mouse_folder, recording_path, mode):
     Input(f"{PAGE_NAME}recording_path", "value"),
     Input(f"{PAGE_NAME}mouse_folder", "value"),
     Input("mode_selection", "value"),
-    Input(f"{PAGE_NAME}baseline_event", "value"),
-    Input(f"{PAGE_NAME}end_event", "value"),
+    Input(f"{PAGE_NAME}events", "value"),
     Input("baseline_slider", "value"),
     Input("after_duration_slider", "value"),
 )
@@ -242,12 +222,11 @@ def update_boxplot(
     recording,
     mouse_folder,
     mode,
-    baseline_event,
-    end_event,
+    events,
     baseline_slider,
     after_slider,
 ):
-    if not recording or not mouse_folder or not baseline_event or not end_event:
+    if not recording or not mouse_folder or not events:
         return go.Figure(), "", ""
     recording = Path(recording)
 
@@ -259,11 +238,10 @@ def update_boxplot(
     mouse_folder = Path(mouse_folder)
 
     log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
-    fig, auc_between, auc_after, error_msg = auc_plot(
+    fig, auc_pairs, error_msg = auc_plot(
         recording,
         log_reader,
-        baseline_event,
-        end_event,
+        events,
         mode,
         baseline_slider,
         after_delta,
@@ -275,7 +253,7 @@ def update_boxplot(
 
     return (
         fig,
-        f"auc between events: {auc_between}\tauc after door out: {auc_after}",
+        " - ".join([f"{auc}" for auc in auc_pairs]),
         "",
     )
 
