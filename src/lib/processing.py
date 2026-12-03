@@ -74,7 +74,7 @@ def auc_data(
         logger.debug(err_msg)
         return None, None, err_msg
 
-    _, recording_number, err_msg = validate_recording(recording_path, mode)
+    _, recording_number, err_msg = validate_recording(recording_path, mode, events)
     if err_msg:
         logger.debug(err_msg)
         return None, None, err_msg
@@ -90,10 +90,6 @@ def auc_data(
 
     # Sort selected events chronologically
     events_rows = list(df[df["Events"].isin(events)].iterrows())
-    if len(events_rows) == 0:
-        err_msg = f"Events {events} not found in recording csv."
-        logger.debug(err_msg)
-        return None, None, err_msg
 
     # Baseline
     baseline_event_timestamp = timestamp_from_row(events_rows[0][1])

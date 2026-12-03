@@ -16,7 +16,7 @@ from src.utils import setup_logging
 logger = logging.getLogger(__name__)
 
 
-def validate_recording(recording: Path, mode: FiberAcquisitionMode):
+def validate_recording(recording: Path, mode: FiberAcquisitionMode, events: list[str]):
     # Validate recording
     name_number = parse_name_number_from_path(recording, mode)
     if name_number:
@@ -25,12 +25,17 @@ def validate_recording(recording: Path, mode: FiberAcquisitionMode):
         error_message = f"Could not parse recording number: {recording}"
         logger.debug(error_message)
         return None, None, error_message
-    valid = recording_has_events(recording, mode)
-    logger.debug(recording)
-    if not valid:
+    parsed_events = get_recording_events(recording, mode)
+    if parsed_events is None:
         error_message = f"Recording has no parsed events: {recording}"
         logger.debug(error_message)
         return None, None, error_message
+
+    if set(events).isdisjoint(parsed_events):
+        error_message = f"No events requested found in parsed events for this recording: {recording}"
+        logger.debug(error_message)
+        return None, None, error_message
+
     return mouse_name, recording_number, None
 
 

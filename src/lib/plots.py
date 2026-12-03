@@ -22,7 +22,7 @@ def auc_plot(
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
 ):
-    _, recording_number, err_msg = validate_recording(recording_path, mode)
+    _, recording_number, err_msg = validate_recording(recording_path, mode, events)
     if err_msg:
         logger.debug(err_msg)
         return None, None, err_msg
