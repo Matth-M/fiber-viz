@@ -7,7 +7,7 @@ from plotly import graph_objects as go
 from src.lib.constants import DEFAULT_AFTER_DELTA, DEFAULT_BASELINE_DELTA
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
 from src.lib.FiberLogReader import FiberLogReader
-from src.lib.processing import auc_data, channel_means, get_baseline
+from src.lib.processing import auc_data, channel_means, datetime_from_row, get_baseline
 from src.lib.recordings import (
     find_log_from_mouse_folder,
     validate_recording,
@@ -21,8 +21,7 @@ logger = logging.getLogger(__name__)
 def auc_plot(
     recording_path: Path,
     log_reader: FiberLogReader,
-    baseline_event: EventCode,
-    end_event: EventCode,
+    events: list[str],
     mode: FiberAcquisitionMode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
@@ -32,12 +31,11 @@ def auc_plot(
         logger.debug(err_msg)
         return None, None, None, err_msg
 
-    df, auc_between, auc_after, err_msg = auc_data(
+    df, auc_pairs, err_msg = auc_data(
         recording_path,
         mode,
         log_reader,
-        baseline_event,
-        end_event,
+        events,
         baseline_delta,
         after_delta,
     )
@@ -49,10 +47,12 @@ def auc_plot(
     time_series_s = df["TimeStamp"].dt.total_seconds()
     fig.add_trace(go.Scatter(x=time_series_s, y=df["delta_f"], name="Delta f"))
 
+    events_rows = [row for _, row in df[df["Events"].isin(events)].iterrows()]
+
     # Baseline horizontal line
-    baseline_opt = get_baseline(
-        df, recording_number, log_reader, baseline_event, baseline_delta
-    )
+    baseline_event = events_rows[0]
+    baseline_event_datetime = datetime_from_row(baseline_event)
+    baseline_opt = get_baseline(df, baseline_event_datetime, baseline_delta)
     if baseline_opt:
         baseline_time, baseline = baseline_opt
     else:
@@ -85,28 +85,31 @@ def auc_plot(
         return None, None, None, err_msg
 
     # Baseline event
-    baseline_event_datetime = log_reader.events[recording_number][baseline_event][0]
-    door_open_x = (baseline_event_datetime - recording_start).total_seconds()
+    baseline_event_x = (baseline_event_datetime - recording_start).total_seconds()
     fig.add_vline(
-        x=door_open_x,
+        x=baseline_event_x,
         line_width=3,
         line_dash="dash",
         line_color="green",
-        annotation_text="door_open",
+        annotation_text=baseline_event["Events"],
     )
 
-    # End event
-    end_event_datetime = log_reader.events[recording_number][end_event][0]
-    end_event_x = (end_event_datetime - recording_start).total_seconds()
-    fig.add_vline(
-        x=end_event_x,
-        line_width=3,
-        line_dash="dash",
-        line_color="red",
-        annotation_text="animal_out",
-    )
+    # Add vline for each intermediate events
+    for row in events_rows[1:]:
+        event_datetime = datetime_from_row(row)
+        event_name = row["Events"]
+        end_event_x = (event_datetime - recording_start).total_seconds()
+        fig.add_vline(
+            x=end_event_x,
+            line_width=3,
+            line_dash="dash",
+            line_color="red",
+            annotation_text=event_name,
+        )
 
     # After out end
+    end_event_row = events_rows[-1]
+    end_event_datetime = datetime_from_row(end_event_row)
     after_end_event_x = (
         end_event_datetime + after_delta - recording_start
     ).total_seconds()
@@ -115,7 +118,7 @@ def auc_plot(
         line_width=3,
         line_dash="dash",
         line_color="brown",
-        annotation_text=f"animal_out + {after_delta.total_seconds()}s",
+        annotation_text=f"{end_event_row['Events']} + {after_delta.total_seconds()}s",
     )
 
     fig.update_layout(
@@ -123,7 +126,7 @@ def auc_plot(
         xaxis_title="Time (s)",
         yaxis_title="Deltaf",
     )
-    return fig, auc_between, auc_after, None
+    return fig, auc_pairs, None
 
 
 def photobleaching_plot(mouse_folder: Path, mode: FiberAcquisitionMode) -> go.Figure:
@@ -180,13 +183,11 @@ if __name__ == "__main__":
 
         log = find_log_from_mouse_folder(mouse_folder)
         log_reader = FiberLogReader(log)
-        baseline_event = 8
-        end_event = 12
-        fig, auc_between, auc_after, err_msg = auc_plot(
+        events = ["enter in sugar*1*0;enter in sugar*1*1"]
+        fig, auc_pairs, err_msg = auc_plot(
             recording,
             log_reader,
-            baseline_event,
-            end_event,
+            events,
             mode,
         )
 
