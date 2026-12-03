@@ -27,7 +27,7 @@ def auc_plot(
     _, recording_number, err_msg = validate_recording(recording_path, mode)
     if err_msg:
         logger.debug(err_msg)
-        return None, None, None, err_msg
+        return None, None, err_msg
 
     df, auc_pairs, err_msg = auc_data(
         recording_path,
@@ -38,7 +38,7 @@ def auc_plot(
     )
     if err_msg:
         logger.debug(err_msg)
-        return None, None, None, err_msg
+        return None, None, err_msg
 
     fig = go.Figure()
     time_series_s = df["TimeStamp"].dt.total_seconds()
@@ -55,7 +55,7 @@ def auc_plot(
     else:
         err_msg = f"Could not get baseline for recording {recording_number}."
         logger.debug(err_msg)
-        return None, None, None, err_msg
+        return None, None, err_msg
 
     time_baseline_s = df[df["TimeStamp"] >= baseline_timestamp][
         "TimeStamp"
