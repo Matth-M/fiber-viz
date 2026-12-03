@@ -170,10 +170,18 @@ if __name__ == "__main__":
         recording = Path.cwd().joinpath(
             "data/autres_manip/Manip_souris88/Sh2wt88SSfiber040526 94/2026_05_05-07_22_38/Fluorescence.csv"
         )
+        events = ["enter in sugar*1*0;enter in sugar*1*1"]
 
+        mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
+        recording = mouse_folder.joinpath(
+            "Sh2Het86SSfiber270426 59/2026_04_27-22_30_00/Fluorescence.csv"
+        )
         mode = FiberAcquisitionMode.RWD
 
-        events = ["enter in sugar*1*0;enter in sugar*1*1"]
+        events = [
+            "poke social ok*1*0;poke social ok*1*1",
+            "enter in social*1*0;enter in social*1*1",
+        ]
         fig, auc_pairs, err_msg = auc_plot(
             recording,
             events,
