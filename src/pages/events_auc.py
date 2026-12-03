@@ -16,6 +16,7 @@ from src.lib.recordings import (
 )
 from src.utils import DATA_ROOT, get_time
 
+# namespace the ids so 2 elements with same id name in different page wont collide
 PAGE_NAME = "events_auc"
 dash.register_page(__name__, path=f"/{PAGE_NAME}")
 
@@ -43,6 +44,10 @@ layout = html.Div(
                 dcc.Dropdown(
                     id=f"{PAGE_NAME}mouse_folder", placeholder="Select a mouse folder"
                 ),
+                dcc.Button("Export mouse data", id=f"{PAGE_NAME}export_btn"),
+                # Used to know if the button was clicked or if it's the other input that trigger the export callback
+                dcc.Store(id=f"{PAGE_NAME}last_export_click", data=0),
+                dcc.Download(id=f"{PAGE_NAME}export_csv"),
                 dcc.Dropdown(
                     id=f"{PAGE_NAME}recording_path",
                     placeholder="Select a recording",
@@ -51,10 +56,6 @@ layout = html.Div(
                     id=f"{PAGE_NAME}events",
                     options=[""],
                 ),
-                dcc.Button("Export csv", id="export_btn"),
-                # Used to know if the button was clicked or if it's the other input that trigger the export callback
-                dcc.Store(id="last_export_click", data=0),
-                dcc.Download(id="export_csv"),
             ],
             style={"color": "black"},
         ),
@@ -115,14 +116,14 @@ def graph_file(mouse_folder, mode):
 
 
 @callback(
-    Output("export_csv", "data"),
-    Output("last_export_click", "data"),
+    Output(f"{PAGE_NAME}export_csv", "data"),
+    Output(f"{PAGE_NAME}last_export_click", "data"),
     Input(f"{PAGE_NAME}root_folder", "value"),
     Input(f"{PAGE_NAME}mouse_folder", "value"),
     Input("mode_selection", "value"),
     Input(f"{PAGE_NAME}events", "value"),
-    Input("last_export_click", "data"),
-    Input("export_btn", "n_clicks"),
+    Input(f"{PAGE_NAME}last_export_click", "data"),
+    Input(f"{PAGE_NAME}export_btn", "n_clicks"),
     Input("baseline_slider", "value"),
     Input("after_duration_slider", "value"),
     prevent_initial_callback=True,
