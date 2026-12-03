@@ -13,7 +13,6 @@ from src.lib.constants import (
 )
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
 from src.lib.recordings import (
-    get_recording_events,
     get_recordings_mouse_folder,
     parse_recording,
     validate_recording,
