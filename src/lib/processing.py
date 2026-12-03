@@ -33,16 +33,16 @@ def mouse_export_auc_data(
     after_delta=DEFAULT_AFTER_DELTA,
 ) -> pd.DataFrame:
     data = {"recording_number": [], "auc_between": [], "auc_after_door_exit": []}
-    log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
     for recording_number, _, recording_path in get_recordings_mouse_folder(
         mouse_folder, mode
     ):
+        events = get_recording_events(recording_path, mode)
+        if events is None:
+            continue
         _, auc_between, auc_after, err_msg = auc_data(
             recording_path,
             mode,
-            log_reader,
-            baseline_event,
-            end_event,
+            events,
             baseline_delta,
             after_delta,
         )
