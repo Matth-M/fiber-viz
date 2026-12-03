@@ -8,7 +8,7 @@ from plotly import graph_objects as go
 
 from src.lib.fiber_data_format import FiberAcquisitionMode
 from src.lib.plots import auc_plot
-from src.lib.processing import mouse_export_auc_data
+from src.lib.processing import mouse_export_auc_data, timestamp_from_row
 from src.lib.recordings import (
     get_recording_events,
     get_recordings_mouse_folder,
@@ -193,11 +193,17 @@ def update_events(recording_path, mode):
     else:
         return "", ""
 
-    events = get_recording_events(recording_path, mode)
-    if events is None:
+    events_df = get_recording_events(recording_path, mode)
+    if events_df is None:
         return [""]
     else:
-        return events
+        return [
+            {
+                "label": f"{row['Events']}@{timestamp_from_row(row)}s",
+                "value": index,
+            }
+            for index, row in events_df.iterrows()
+        ]
 
 
 @callback(

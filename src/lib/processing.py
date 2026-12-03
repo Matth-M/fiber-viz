@@ -14,6 +14,7 @@ from src.lib.constants import (
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
 from src.lib.recordings import (
     get_recordings_mouse_folder,
+    get_rows_matching_events,
     parse_recording,
     validate_recording,
 )
@@ -63,17 +64,17 @@ def timestamp_from_row(row: pd.Series) -> timedelta:
 def auc_data(
     recording_path: Path,
     mode: FiberAcquisitionMode,
-    events: list[str],
+    events_idx: list[int],
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
     dx=SAMPLING_PERIOD,
 ):
-    if len(events) == 0:
+    if len(events_idx) == 0:
         err_msg = "No events selected."
         logger.debug(err_msg)
         return None, None, err_msg
 
-    _, recording_number, err_msg = validate_recording(recording_path, mode, events)
+    _, recording_number, err_msg = validate_recording(recording_path, mode, events_idx)
     if err_msg:
         logger.debug(err_msg)
         return None, None, err_msg
@@ -87,11 +88,10 @@ def auc_data(
 
     df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
 
-    # Sort selected events chronologically
-    events_rows = list(df[df["Events"].isin(events)].iterrows())
+    events_rows = get_rows_matching_events(df, events_idx)
 
     # Baseline
-    baseline_event_timestamp = timestamp_from_row(events_rows[0][1])
+    baseline_event_timestamp = timestamp_from_row(events_rows[0])
     baseline_opt = get_baseline(df, baseline_event_timestamp, baseline_delta)
     if baseline_opt:
         _, baseline_value = baseline_opt
@@ -105,8 +105,8 @@ def auc_data(
     normalized_pairs_auc = []
     # AUC between pairs of elements
     for pair in it.pairwise(events_rows):
-        first_event_timestamp = timestamp_from_row(pair[0][1])
-        second_event_timestamp = timestamp_from_row(pair[1][1])
+        first_event_timestamp = timestamp_from_row(pair[0])
+        second_event_timestamp = timestamp_from_row(pair[1])
         df_between_events = df[
             df["TimeStamp"].between(first_event_timestamp, second_event_timestamp)
         ]
@@ -118,7 +118,7 @@ def auc_data(
         normalized_pairs_auc.append(normalized_auc_between)
 
     # AUC after last event + delta
-    last_event_timestamp = timestamp_from_row(events_rows[-1][1])
+    last_event_timestamp = timestamp_from_row(events_rows[-1])
     df_after = df[
         df["TimeStamp"].between(
             last_event_timestamp, last_event_timestamp + after_delta
@@ -212,7 +212,7 @@ if __name__ == "__main__":
         means = channel_means(mouse_folder, mode)
         breakpoint()
 
-    if True:
+    if False:
         mode = FiberAcquisitionMode.RWD
         rec = Path.cwd().joinpath(
             "data/autres_manip/Manip_souris83/Sh2Het86SSfiber270426 3/2026_04_27-16_42_54/Fluorescence.csv"
@@ -238,3 +238,18 @@ if __name__ == "__main__":
         breakpoint()
 
         print(result)
+
+    if True:
+        mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
+        rec = mouse_folder.joinpath(
+            "Sh2Het86SSfiber270426 81/2026_04_28-00_30_00/Fluorescence.csv"
+        )
+        mode = FiberAcquisitionMode.RWD
+        evts_idx = [46, 477, 1290]
+        result = auc_data(
+            rec,
+            mode,
+            evts_idx,
+        )
+        print(result)
+        breakpoint()

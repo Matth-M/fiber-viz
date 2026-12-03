@@ -8,6 +8,7 @@ from src.lib.constants import DEFAULT_AFTER_DELTA, DEFAULT_BASELINE_DELTA
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
 from src.lib.processing import auc_data, channel_means, get_baseline, timestamp_from_row
 from src.lib.recordings import (
+    get_rows_matching_events,
     validate_recording,
 )
 from src.utils import setup_logging
@@ -17,12 +18,12 @@ logger = logging.getLogger(__name__)
 
 def auc_plot(
     recording_path: Path,
-    events: list[str],
+    events_idx: list[int],
     mode: FiberAcquisitionMode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
 ):
-    _, recording_number, err_msg = validate_recording(recording_path, mode, events)
+    _, recording_number, err_msg = validate_recording(recording_path, mode, events_idx)
     if err_msg:
         logger.debug(err_msg)
         return None, None, err_msg
@@ -30,7 +31,7 @@ def auc_plot(
     df, auc_pairs, err_msg = auc_data(
         recording_path,
         mode,
-        events,
+        events_idx,
         baseline_delta,
         after_delta,
     )
@@ -42,8 +43,7 @@ def auc_plot(
     time_series_s = df["TimeStamp"].dt.total_seconds()
     fig.add_trace(go.Scatter(x=time_series_s, y=df["delta_f"], name="Delta f"))
 
-    events_rows = [row for _, row in df[df["Events"].isin(events)].iterrows()]
-
+    events_rows = get_rows_matching_events(df, events_idx)
     # Baseline horizontal line
     baseline_event = events_rows[0]
     baseline_event_timestamp = timestamp_from_row(baseline_event)

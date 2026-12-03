@@ -16,7 +16,9 @@ from src.utils import setup_logging
 logger = logging.getLogger(__name__)
 
 
-def validate_recording(recording: Path, mode: FiberAcquisitionMode, events: list[str]):
+def validate_recording(
+    recording: Path, mode: FiberAcquisitionMode, events_idx: list[int]
+):
     # Validate recording
     name_number = parse_name_number_from_path(recording, mode)
     if name_number:
@@ -31,27 +33,25 @@ def validate_recording(recording: Path, mode: FiberAcquisitionMode, events: list
         logger.debug(error_message)
         return None, None, error_message
 
-    if set(events).isdisjoint(parsed_events):
+    if not any(parsed_events.index.isin(events_idx)):
         error_message = f"No events requested found in parsed events for this recording: {recording}"
         logger.debug(error_message)
         return None, None, error_message
 
     return mouse_name, recording_number, None
 
+def get_rows_matching_events(df: pd.DataFrame, events_idx: list[int]):
+    return [row for _, row in df[df.index.isin(events_idx)].iterrows()]
+
 
 def get_recording_events(
     recording: Path, mode: FiberAcquisitionMode
-) -> list[str] | None:
+) -> pd.DataFrame | None:
     df = parse_recording(recording, mode)
     if df is None:
         return None
 
-    return df["Events"].dropna().unique()
-
-
-def recording_has_events(recording: Path, mode: FiberAcquisitionMode):
-    """Check if this recording has parsed events."""
-    return get_recording_events(recording, mode) is not None
+    return df[df["Events"].notna()]
 
 
 def parse_recording(
