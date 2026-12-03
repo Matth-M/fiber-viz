@@ -87,10 +87,6 @@ def auc_data(
 
     df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
 
-    # TODO: DEBUG
-    if True:
-        events = df["Events"].dropna().unique()
-
     # Sort selected events chronologically
     events_rows = list(df[df["Events"].isin(events)].iterrows())
 
