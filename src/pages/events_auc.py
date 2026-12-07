@@ -54,7 +54,6 @@ layout = html.Div(
                 ),
                 dcc.Checklist(
                     id=f"{PAGE_NAME}events",
-                    options=[""],
                 ),
             ],
             style={"color": "black"},
@@ -182,7 +181,7 @@ def export_auc_csv(
 )
 def update_events(recording_path, mode):
     if recording_path is None:
-        return "", ""
+        return []
     recording_path = Path(recording_path)
     mode = FiberAcquisitionMode(mode)
 
@@ -190,11 +189,11 @@ def update_events(recording_path, mode):
     if name_number_opt:
         _, recording_number = name_number_opt
     else:
-        return "", ""
+        return []
 
     events_df = get_recording_events(recording_path, mode)
     if events_df is None:
-        return [""]
+        return []
     else:
         return [
             {
