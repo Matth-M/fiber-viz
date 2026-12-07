@@ -223,6 +223,9 @@ def update_boxplot(
 ):
     if not recording or not events or len(events) == 0:
         return go.Figure(), "", ""
+    #TODO
+    # Events from previous recording can be sent to new recording, but the index don't match anymore
+    # so there's an error
     recording = Path(recording)
 
     mode = FiberAcquisitionMode(mode)
