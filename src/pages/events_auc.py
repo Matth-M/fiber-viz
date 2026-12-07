@@ -246,9 +246,17 @@ def update_boxplot(
         logger.debug(f"{recording}, {mode}: {error_msg}")
         return go.Figure(), "", f"Error: {error_msg}"
 
+    auc_list = []
+    for i, pair in enumerate(auc_pairs):
+        auc, (row_before, row_after) = pair
+        auc_list.append(
+            html.Li(
+                f"pair {i}: {row_before['Events']} - {row_after['Events']}: {auc}"
+            )
+        )
     return (
         fig,
-        " - ".join([f"{auc}" for auc in auc_pairs]),
+        auc_list,
         "",
     )
 
