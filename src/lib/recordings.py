@@ -34,7 +34,7 @@ def validate_recording(
         return None, None, error_message
 
     if not any(parsed_events.index.isin(events_idx)):
-        error_message = f"No events requested found in parsed events for this recording: {recording}"
+        error_message = f"No events requested found in parsed events for this recording: {recording} {events_idx}"
         logger.debug(error_message)
         return None, None, error_message
 
