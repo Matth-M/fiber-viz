@@ -92,7 +92,18 @@ def auc_data(
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
     dx=SAMPLING_PERIOD,
+    debug=False,
 ):
+    ###############################################################################################
+    # Select all events from recording
+    # Useful for debugging when events index are not known
+    if debug:
+        df_index = get_recording_events(recording_path, mode)
+        if df_index is None:
+            quit()
+        events_idx = list(df_index.index.values)
+    ###############################################################################################
+
     if len(events_idx) == 0:
         err_msg = "No events selected."
         logger.debug(err_msg)
@@ -221,7 +232,8 @@ if __name__ == "__main__":
     parser.add_argument("--export", action="store_true")
     args = parser.parse_args()
 
-    if True:
+    # if True:
+    if False:
         mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris83")
         mode = FiberAcquisitionMode.RWD
         df = mouse_export_auc_data(
@@ -271,17 +283,36 @@ if __name__ == "__main__":
 
         print(result)
 
-    if False:
+    if True:
+        # if False:
+
+        # mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
+        # rec = mouse_folder.joinpath(
+        #     "Sh2Het86SSfiber270426 81/2026_04_28-00_30_00/Fluorescence.csv"
+        # )
+        # mode = FiberAcquisitionMode.RWD
+        # evts_idx = [46, 477, 1290]
+
         mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
         rec = mouse_folder.joinpath(
-            "Sh2Het86SSfiber270426 81/2026_04_28-00_30_00/Fluorescence.csv"
+            "Sh2Het86SSfiber270426 64/2026_04_27-23_07_00/Fluorescence.csv"
         )
+        evts_idx = [11502, 12825]
         mode = FiberAcquisitionMode.RWD
-        evts_idx = [46, 477, 1290]
-        result = auc_data(
+
+        df, auc_pairs, err_msg = auc_data(
             rec,
             mode,
             evts_idx,
+            debug=True,
         )
-        print(result)
-        breakpoint()
+        if err_msg:
+            print(err_msg)
+            quit()
+        display = []
+        for i, pair in enumerate(auc_pairs):
+            auc, (row_before, row_after) = pair
+            display.append(
+                f"pair {i}: {row_before['Events']} - {row_after['Events']}: {auc}"
+            )
+        print("\n".join(display))
