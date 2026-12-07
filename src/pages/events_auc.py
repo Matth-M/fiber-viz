@@ -61,7 +61,7 @@ layout = html.Div(
         html.Div(
             [
                 dcc.Graph(id=f"{PAGE_NAME}graph"),
-                html.P(id="auc"),
+                html.Ul(id=f"{PAGE_NAME}auc"),
                 dcc.Slider(0, 5.0, 0.1, value=1.0, id="baseline_slider"),
                 html.Br(),
                 dcc.Slider(0, 60, 1, value=25.0, id="after_duration_slider"),
@@ -206,7 +206,7 @@ def update_events(recording_path, mode):
 
 @callback(
     Output(f"{PAGE_NAME}graph", "figure"),
-    Output("auc", "children"),
+    Output(f"{PAGE_NAME}auc", "children"),
     Output("warning", "children"),
     Input(f"{PAGE_NAME}recording_path", "value"),
     Input("mode_selection", "value"),
