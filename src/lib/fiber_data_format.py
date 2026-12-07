@@ -77,7 +77,7 @@ def parse_pyphotometry_csv(
     )
     df = df.loc[:, ~df.columns.str.contains("^Unnamed|Digital")]
 
-    event_column = [""] * len(df)
+    event_column = [None] * len(df)
     sample_rate_us = sample_rate / 10**6
     for text, timestamp in events:
         delta_us = (timestamp - start).microseconds
@@ -89,6 +89,7 @@ def parse_pyphotometry_csv(
     df["Events"] = event_column
     for col in df.columns:
         if re.search("Analog", col):
+            # RWD software cannot read values too high, scale it down to prevent crash
             df[col] *= scale
 
     return df

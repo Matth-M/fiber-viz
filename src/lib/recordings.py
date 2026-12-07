@@ -40,6 +40,7 @@ def validate_recording(
 
     return mouse_name, recording_number, None
 
+
 def get_rows_matching_events(df: pd.DataFrame, events_idx: list[int]):
     return [row for _, row in df[df.index.isin(events_idx)].iterrows()]
 
@@ -72,7 +73,7 @@ def parse_recording(
     else:
         return None
 
-    # Convert timestamp to timedelta
+    df["Events"] = df["Events"].astype("string")
     df["TimeStamp"] = pd.to_timedelta(df["TimeStamp"], unit="ms")
     return df
 

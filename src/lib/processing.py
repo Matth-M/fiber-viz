@@ -13,13 +13,13 @@ from src.lib.constants import (
 )
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
 from src.lib.recordings import (
+    get_recording_events,
     get_recordings_mouse_folder,
     get_rows_matching_events,
     parse_recording,
     validate_recording,
 )
-from src.lib.types import EventCode
-from src.utils import setup_logging
+from src.utils import get_time, setup_logging
 
 logger = logging.getLogger(__name__)
 
@@ -27,32 +27,56 @@ logger = logging.getLogger(__name__)
 def mouse_export_auc_data(
     mouse_folder: Path,
     mode: FiberAcquisitionMode,
-    baseline_event: EventCode,
-    end_event: EventCode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
 ) -> pd.DataFrame:
-    data = {"recording_number": [], "auc_between": [], "auc_after_door_exit": []}
+    data = {
+        "recording_number": [],
+        "zone": [],
+        "phase": [],
+        "event_before": [],
+        "event_after": [],
+        "auc": [],
+        "duration(s)": [],
+    }
     for recording_number, _, recording_path in get_recordings_mouse_folder(
         mouse_folder, mode
     ):
         events = get_recording_events(recording_path, mode)
         if events is None:
+            logger.debug(recording_path)
             continue
-        _, auc_between, auc_after, err_msg = auc_data(
+        df, auc_pairs, err_msg = auc_data(
             recording_path,
             mode,
-            events,
+            list(events.index.values),
             baseline_delta,
             after_delta,
         )
         if err_msg:
-            logger.warning(err_msg)
+            logger.debug(err_msg)
             continue
 
-        data["recording_number"].append(recording_number)
-        data["auc_between"].append(auc_between)
-        data["auc_after_door_exit"].append(auc_after)
+        for auc, (evt_before, evt_after) in auc_pairs:
+            data["recording_number"].append(recording_number)
+            data["zone"].append("TODO")
+            data["phase"].append("TODO")
+            data["event_before"].append(evt_before["Events"])
+
+            evt_after_name = evt_after["Events"]
+            # Last pair is (last_event, last_event+delta), so no event associated with
+            # the second element of last pair
+            # Check if no event name, pass empty string if nothing
+            if pd.isna(evt_after_name):
+                data["event_after"].append("")
+            else:
+                data["event_after"].append(evt_after_name)
+            data["auc"].append(auc)
+            data["duration(s)"].append(
+                (
+                    timestamp_from_row(evt_after) - timestamp_from_row(evt_before)
+                ).total_seconds()
+            )
 
     return pd.DataFrame(data)
 
@@ -91,6 +115,7 @@ def auc_data(
     events_rows = get_rows_matching_events(df, events_idx)
 
     # Baseline
+    # rows are sorted chronologically
     baseline_event_timestamp = timestamp_from_row(events_rows[0])
     baseline_opt = get_baseline(df, baseline_event_timestamp, baseline_delta)
     if baseline_opt:
@@ -102,7 +127,7 @@ def auc_data(
     df["delta_f_baseline"] = df["delta_f"] - baseline_value
     df["delta_f_baseline_clipped"] = df["delta_f_baseline"].clip(lower=0)
 
-    normalized_pairs_auc = []
+    pairs_auc = []
     # AUC between pairs of elements
     for pair in it.pairwise(events_rows):
         first_event_timestamp = timestamp_from_row(pair[0])
@@ -115,10 +140,11 @@ def auc_data(
             second_event_timestamp - first_event_timestamp
         ).total_seconds()
         normalized_auc_between = auc_between / between_events_duration
-        normalized_pairs_auc.append(normalized_auc_between)
+        pairs_auc.append((normalized_auc_between, pair))
 
     # AUC after last event + delta
-    last_event_timestamp = timestamp_from_row(events_rows[-1])
+    last_event = events_rows[-1]
+    last_event_timestamp = timestamp_from_row(last_event)
     df_after = df[
         df["TimeStamp"].between(
             last_event_timestamp, last_event_timestamp + after_delta
@@ -129,9 +155,11 @@ def auc_data(
         last_event_timestamp - last_event_timestamp + after_delta
     ).total_seconds()
     normalized_auc_after = auc_after / after_duration
-    normalized_pairs_auc.append(normalized_auc_after)
 
-    return df, tuple(normalized_pairs_auc), None
+    last_event_row = df_after.iloc[0]
+    last_event_delta_row = df_after.iloc[-1]
+    pairs_auc.append((normalized_auc_after, (last_event_row, last_event_delta_row)))
+    return df, tuple(pairs_auc), None
 
 
 def delta_f(ch410, ch470):
@@ -187,19 +215,23 @@ def channel_means(
 
 if __name__ == "__main__":
     setup_logging(debug=True)
+    import argparse
 
-    if False:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--export", action="store_true")
+    args = parser.parse_args()
+
+    if True:
         mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris83")
-        mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris87")
-        mode = FiberAcquisitionMode.PYPHOTOMETRY
-        baseline = 8
-        end = 12
+        mode = FiberAcquisitionMode.RWD
         df = mouse_export_auc_data(
             mouse_folder,
             mode,
-            baseline,
-            end,
         )
+        if args.export:
+            time = get_time()
+            df.to_csv(f"export_{mouse_folder.name}_{time}.csv", index=False)
+
         print(df)
 
     if False:
@@ -239,7 +271,7 @@ if __name__ == "__main__":
 
         print(result)
 
-    if True:
+    if False:
         mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
         rec = mouse_folder.joinpath(
             "Sh2Het86SSfiber270426 81/2026_04_28-00_30_00/Fluorescence.csv"
