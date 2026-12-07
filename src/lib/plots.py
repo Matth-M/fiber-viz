@@ -1,6 +1,7 @@
 import logging
 from pathlib import Path
 
+import pandas as pd
 import plotly.express as px
 from plotly import graph_objects as go
 
@@ -88,6 +89,8 @@ def auc_plot(
     for row in events_rows[1:]:
         event_datetime = timestamp_from_row(row)
         event_name = row["Events"]
+        if event_name is None or pd.isna(event_name):
+            event_name = ""
         end_event_x = event_datetime.total_seconds()
         fig.add_vline(
             x=end_event_x,
