@@ -65,13 +65,6 @@ def parse_recording(
         case FiberAcquisitionMode.RWD:
             df = parse_rwd_csv(filepath)
 
-    # Get date of each sample using recording start date with log
-    name_number_result = parse_name_number_from_path(filepath, mode)
-    if name_number_result:
-        _, recording_number = name_number_result
-    else:
-        return None
-
     df["Events"] = df["Events"].astype("string")
     df["TimeStamp"] = pd.to_timedelta(df["TimeStamp"], unit="ms")
     return df
