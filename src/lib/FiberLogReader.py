@@ -24,7 +24,7 @@ class FiberLogReader(object):
         )
 
         areas = {"timestamp": [], "area": []}
-        recordings = {"timestamp": [], "record_number": []}
+        recordings = {"timestamp": [], "recording_id": []}
         events = {}
         recording_number = None
         for line in loglines:
@@ -44,7 +44,7 @@ class FiberLogReader(object):
                 if not timestamp:
                     logger.warning(f"Couldn't parse timestamp: {line}")
                 mouse_name, recording_number = record_parse
-                recordings["record_number"].append(recording_number)
+                recordings["recording_id"].append(recording_number)
                 recordings["timestamp"].append(timestamp)
                 continue
 
@@ -71,7 +71,7 @@ class FiberLogReader(object):
         }
         self.recordings = {
             "timestamp": np.array(recordings["timestamp"], dtype="datetime64[us]"),
-            "record_number": np.array(recordings["record_number"]),
+            "recording_id": np.array(recordings["recording_id"]),
         }
 
         self.events: dict[RecordingId, dict[EventCode, Event]] = events
@@ -93,8 +93,8 @@ class FiberLogReader(object):
         return self.recordings["timestamp"][0]
 
     def recording_start(self, recording: int) -> datetime | None:
-        if recording in self.recordings["record_number"]:
-            index = np.where(self.recordings["record_number"] == recording)[0][0]
+        if recording in self.recordings["recording_id"]:
+            index = np.where(self.recordings["recording_id"] == recording)[0][0]
             return self.recordings["timestamp"][index]
         return None
 
@@ -116,13 +116,13 @@ def parse_mousename_record_from_logline(line: str):
     # 2026-01-23 15:21:43.051: starting photometry record Sh2WT87SS1b 2
     record_re = re.compile(
         r"(?:photometry control: starting with filename:|starting photometry record)"
-        r"\s*(?P<mouse_name>\w+)\s+(?P<record_number>\d+)"
+        r"\s*(?P<mouse_name>\w+)\s+(?P<recording_id>\d+)"
     )
     record_match = record_re.search(line)
     if not record_match:
         return None
 
-    record_number = int(record_match["record_number"])
+    record_number = int(record_match["recording_id"])
     mouse_name = record_match["mouse_name"]
     timestamp = parse_timestamp_from_logline(line)
     if not timestamp:
@@ -166,4 +166,9 @@ if __name__ == "__main__":
         )
         reader83 = FiberLogReader(log83)
         reader87 = FiberLogReader(log87)
-        breakpoint()
+        reader = reader83
+        id = reader.recordings["recording_id"][0]
+        start = reader.recording_start(id)
+        if start:
+            phase = reader.phase_at(start)
+            breakpoint()
