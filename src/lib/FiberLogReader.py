@@ -1,3 +1,4 @@
+import itertools as it
 import logging
 import re
 from datetime import datetime
@@ -23,9 +24,13 @@ class FiberLogReader(object):
             r"DeviceEvent.*\[(?P<event_code>\d+)\]\s*(?P<event_name>.+)\*"
         )
 
+        # Matches: 2026-05-05 06:01:50.763: Starting phase: Phase.PHASE3
+        phase_re = re.compile(r"Starting phase:\s*(?P<phase>[\w\.]+)")
+
         areas = {"timestamp": [], "area": []}
         recordings = {"timestamp": [], "recording_id": []}
         events = {}
+        phases = {}
         recording_number = None
         for line in loglines:
             area_parse = parse_area_from_logline(line)
@@ -65,6 +70,15 @@ class FiberLogReader(object):
                 )
                 continue
 
+            phase_match = phase_re.search(line)
+            if phase_match:
+                timestamp = parse_timestamp_from_logline(line)
+                if not timestamp:
+                    logger.warning(f"Couldn't parse timestamp: {line}")
+                phase = phase_match.groups()[0]
+                if phase not in phases:
+                    phases[phase] = timestamp
+
         self.areas = {
             "timestamp": np.array(areas["timestamp"], dtype="datetime64[us]"),
             "area": np.array(areas["area"]),
@@ -74,8 +88,26 @@ class FiberLogReader(object):
             "recording_id": np.array(recordings["recording_id"]),
         }
 
+        self.phases = phases
+
         self.events: dict[RecordingId, dict[EventCode, Event]] = events
         self.path = log
+
+    def phase_at(self, timestamp: datetime) -> str | None:
+        # Is it before the 1st phase ?
+        phases = list(self.phases.items())
+        initial_phase = phases[0]
+        if timestamp < initial_phase[1]:
+            return None
+
+        for pair in it.pairwise(phases):
+            phase0, timestamp0 = pair[0]
+            _, timestamp1 = pair[1]
+            if timestamp0 >= timestamp and timestamp <= timestamp1 :
+                return phase0
+
+        # Return last phase if it's not between phases
+        return phases[-1][0]
 
     def recording_events(self, recording: RecordingId) -> dict:
         return self.events[recording]
