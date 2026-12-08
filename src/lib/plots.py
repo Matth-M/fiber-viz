@@ -158,6 +158,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if True:
+        from src.lib.recordings import get_recording_events
         mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
 
         recording1 = mouse_folder.joinpath(
@@ -182,13 +183,11 @@ if __name__ == "__main__":
         )
         mode = FiberAcquisitionMode.RWD
 
-        events = [
-            "poke social ok*1*0;poke social ok*1*1",
-            "enter in social*1*0;enter in social*1*1",
-        ]
+
+        events_idx = get_recording_events(recording, mode)
         fig, auc_pairs, err_msg = auc_plot(
             recording,
-            events,
+            list(events_idx.index.values),
             mode,
         )
 
