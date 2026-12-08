@@ -9,3 +9,11 @@ class Event(NamedTuple):
     time: datetime
     code: EventCode
     name: str
+
+
+class RecordingInfo(NamedTuple):
+    id: RecordingId
+    mousename: str
+    zone: str | None
+    phase: str | None
+    time: datetime

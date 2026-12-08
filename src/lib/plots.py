@@ -24,10 +24,11 @@ def auc_plot(
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
 ):
-    _, recording_number, err_msg = validate_recording(recording_path, mode, events_idx)
+    info, err_msg = validate_recording(recording_path, mode, events_idx)
     if err_msg:
         logger.debug(err_msg)
         return None, None, err_msg
+    assert info is not None
 
     df, auc_pairs, err_msg = auc_data(
         recording_path,
@@ -52,7 +53,7 @@ def auc_plot(
     if baseline_opt:
         baseline_timestamp, baseline = baseline_opt
     else:
-        err_msg = f"Could not get baseline for recording {recording_number}."
+        err_msg = f"Could not get baseline for recording {info.id}."
         logger.debug(err_msg)
         return None, None, err_msg
 

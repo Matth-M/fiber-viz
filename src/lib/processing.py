@@ -39,9 +39,7 @@ def mouse_export_auc_data(
         "auc": [],
         "duration(s)": [],
     }
-    for recording_number, _, recording_path in get_recordings_mouse_folder(
-        mouse_folder, mode
-    ):
+    for recording_path, info in get_recordings_mouse_folder(mouse_folder, mode):
         events = get_recording_events(recording_path, mode)
         if events is None:
             logger.debug(recording_path)
@@ -58,7 +56,7 @@ def mouse_export_auc_data(
             continue
 
         for auc, (evt_before, evt_after) in auc_pairs:
-            data["recording_number"].append(recording_number)
+            data["recording_number"].append(info.id)
             data["zone"].append("TODO")
             data["phase"].append("TODO")
             data["event_before"].append(evt_before["Events"])
@@ -109,10 +107,11 @@ def auc_data(
         logger.debug(err_msg)
         return None, None, err_msg
 
-    _, recording_number, err_msg = validate_recording(recording_path, mode, events_idx)
+    info, err_msg = validate_recording(recording_path, mode, events_idx)
     if err_msg:
         logger.debug(err_msg)
         return None, None, err_msg
+    assert info is not None
 
     # Get recording as DataFrame
     df = parse_recording(recording_path, mode)
@@ -132,7 +131,7 @@ def auc_data(
     if baseline_opt:
         _, baseline_value = baseline_opt
     else:
-        err_msg = f"Could not get baseline: {recording_number}"
+        err_msg = f"Could not get baseline: {info.id}"
         logger.debug(err_msg)
         return None, None, err_msg
     df["delta_f_baseline"] = df["delta_f"] - baseline_value
@@ -210,7 +209,7 @@ def channel_means(
     means = {"recording_number": []} | {channel: [] for channel in channels}
 
     recordings = get_recordings_mouse_folder(mouse_folder, mode)
-    for recording_number, _, recording_path in recordings:
+    for recording_path, info in recordings:
         df = parse_recording(recording_path, mode)
         if df is None:
             continue
@@ -219,7 +218,7 @@ def channel_means(
                 means[c].append(np.mean(df[c]))
         except Exception as e:
             logger.debug(f"Error computing means for each channel: {e}")
-        means["recording_number"].append(recording_number)
+        means["recording_number"].append(info.id)
 
     return pd.DataFrame(means)
 
