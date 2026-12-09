@@ -45,8 +45,7 @@ def mouse_export_auc_data(
         mouse_folder, mode, log_reader
     ):
         events = get_recording_events(recording_path, mode)
-        if events is None:
-            logger.debug(recording_path)
+        if events is None or len(events) == 0:
             continue
         df, auc_pairs, err_msg = auc_data(
             recording_path,
