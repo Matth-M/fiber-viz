@@ -7,9 +7,11 @@ from dash import Input, Output, callback, dcc, html
 from plotly import graph_objects as go
 
 from src.lib.fiber_data_format import FiberAcquisitionMode
+from src.lib.FiberLogReader import FiberLogReader
 from src.lib.plots import auc_plot
 from src.lib.processing import mouse_export_auc_data, timestamp_from_row
 from src.lib.recordings import (
+    find_log_from_mouse_folder,
     get_recording_events,
     get_recordings_mouse_folder,
 )
@@ -156,9 +158,13 @@ def export_auc_csv(
     baseline_delta = timedelta(seconds=float(baseline))
     after_out_delta = timedelta(seconds=float(after_out_duration))
     mode = FiberAcquisitionMode(mode)
+    log_reader = None
+    if mode == FiberAcquisitionMode.RWD:
+        log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
     df = mouse_export_auc_data(
         mouse_folder,
         mode,
+        log_reader,
         baseline_delta,
         after_out_delta,
     )
