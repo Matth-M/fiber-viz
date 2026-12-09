@@ -83,20 +83,17 @@ def parse_recording_info_from_path(
     recording_time = None
     match mode:
         case FiberAcquisitionMode.RWD:
-            logger.debug("rwd")
             recording_name = path.parent.parent.name
-            recording_time = datetime.strptime(str(path.parent), "")
             match = re.match(r"(\w+)\s+(\d+)", recording_name)
             if match:
                 mousename, recording_id = match.groups()
                 recording_id = int(recording_id)
                 # 2026_04_20-16_56_57
                 recording_time = datetime.strptime(
-                    path.parent.name, "%Y_%M_%d-%H_%M_%S"
+                    path.parent.name, "%Y_%m_%d-%H_%M_%S"
                 )
                 if log_reader:
-                    # TODO zone, phase
-                    pass
+                    phase = log_reader.phase_at(recording_time)
             else:
                 return None
         case FiberAcquisitionMode.PYPHOTOMETRY:
@@ -223,5 +220,13 @@ if __name__ == "__main__":
         recording = mouse_folder.joinpath(
             "SSFibermaleSh2KO28_26_10_26 housing Phase.PHASE2 54_0-2026-10-26-165058.csv"
         )
-        res = parse_recording_info_from_path(recording, mode)
+
+        mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
+        recording = mouse_folder.joinpath(
+            "Sh2Het86SSfiber270426 1/2026_04_27-16_41_10/Fluorescence.csv"
+        )
+        mode = FiberAcquisitionMode.RWD
+        log = find_log_from_mouse_folder(mouse_folder)
+        log_reader = FiberLogReader(log)
+        res = parse_recording_info_from_path(recording, mode, log_reader)
         print(res)
