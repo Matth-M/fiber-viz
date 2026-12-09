@@ -28,9 +28,9 @@ logger = logging.getLogger(__name__)
 def mouse_export_auc_data(
     mouse_folder: Path,
     mode: FiberAcquisitionMode,
+    log_reader: FiberLogReader | None = None,
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
-    log_reader: FiberLogReader | None = None,
 ) -> pd.DataFrame:
     data = {
         "recording_number": [],
@@ -61,7 +61,7 @@ def mouse_export_auc_data(
 
         for auc, (evt_before, evt_after) in auc_pairs:
             data["recording_number"].append(info.id)
-            data["zone"].append("TODO")
+            data["zone"].append(info.zone)
             data["phase"].append(info.phase)
             data["event_before"].append(evt_before["Events"])
 
@@ -236,19 +236,24 @@ if __name__ == "__main__":
     parser.add_argument("--export", action="store_true")
     args = parser.parse_args()
 
-    # if True:
-    if False:
+    if True:
+        # if False:
+        from src.lib.recordings import find_log_from_mouse_folder
+
         mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris83")
         mode = FiberAcquisitionMode.RWD
+        log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
         df = mouse_export_auc_data(
             mouse_folder,
             mode,
+            log_reader=log_reader,
         )
         if args.export:
             time = get_time()
             df.to_csv(f"export_{mouse_folder.name}_{time}.csv", index=False)
 
         print(df)
+        breakpoint()
 
     if False:
         mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris87")
@@ -287,9 +292,8 @@ if __name__ == "__main__":
 
         print(result)
 
-    if True:
-        # if False:
-
+    # if True:
+    if False:
         # mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
         # rec = mouse_folder.joinpath(
         #     "Sh2Het86SSfiber270426 81/2026_04_28-00_30_00/Fluorescence.csv"

@@ -19,13 +19,14 @@ class FiberLogReader(object):
 
         # Match for this line:
         # 2026-05-04 17:38:02.638: DeviceEvent *gate*<class 'blocks.autogate.Gate.Gate'>*social gate*[TraceLogic][social gate][012] LOG ANIMAL IS IN SIDE B*None
-        # Retrieve event code (e.g. 012) and name (e.g. LOG ANIMAL IS IN SIDE B)
         event_re = re.compile(
-            r"DeviceEvent.*\[(?P<event_code>\d+)\]\s*(?P<event_name>.+)\*"
+            r"DeviceEvent\s*\*.*\*(?P<zone>[\w\s]+)\*.*\[(?P<event_code>\d+)\]\s*(?P<event_name>.+)\*"
         )
 
         # Matches: 2026-05-05 06:01:50.763: Starting phase: Phase.PHASE3
         phase_re = re.compile(r"Starting phase:\s*(?P<phase>[\w\.]+)")
+
+        zones = []
 
         areas = {"timestamp": [], "area": []}
         recordings = {"timestamp": [], "recording_id": []}
@@ -61,6 +62,8 @@ class FiberLogReader(object):
                 groups = event_match.groupdict()
                 event_code = int(groups["event_code"])
                 event_name = groups["event_name"]
+                zone = groups["zone"]
+                zones.append((timestamp, zone))
                 if recording_number not in events:
                     events[recording_number] = {}
                 events[recording_number][event_code] = Event(
@@ -87,11 +90,25 @@ class FiberLogReader(object):
             "timestamp": np.array(recordings["timestamp"], dtype="datetime64[us]"),
             "recording_id": np.array(recordings["recording_id"]),
         }
-
         self.phases = phases
-
+        self.zones = zones
         self.events: dict[RecordingId, dict[EventCode, Event]] = events
         self.path = log
+
+    def zone_at(self, timestamp: datetime) -> str | None:
+        # Is it before the 1st zone ?
+        if timestamp < self.zones[0][0]:
+            return None
+
+        for pair in it.pairwise(self.zones):
+            timestamp0, zone0 = pair[0]
+            timestamp1, _ = pair[1]
+            if timestamp0 >= timestamp and timestamp <= timestamp1:
+                # During zone0 and before change to zone1
+                return zone0
+
+        # Return last zone if it's not between zones
+        return self.zones[-1][1]
 
     def phase_at(self, timestamp: datetime) -> str | None:
         # Is it before the 1st phase ?
@@ -103,7 +120,7 @@ class FiberLogReader(object):
         for pair in it.pairwise(phases):
             phase0, timestamp0 = pair[0]
             _, timestamp1 = pair[1]
-            if timestamp0 >= timestamp and timestamp <= timestamp1 :
+            if timestamp0 >= timestamp and timestamp <= timestamp1:
                 return phase0
 
         # Return last phase if it's not between phases
@@ -191,7 +208,8 @@ if __name__ == "__main__":
         logger.debug(log_reader.events["door_open"].keys())
         logger.debug(log_reader.events["door_open"][6])
 
-    if True:  # log parsing
+    # if True:
+    if False:
         log87 = Path.cwd().joinpath("data/autres_manip/Manip_souris87/fullLog.txt")
         log83 = Path.cwd().joinpath(
             "data/autres_manip/Manip_souris83/testLog - 2026-04-27Sh2Het83SSFiber.log.txt"
@@ -204,3 +222,12 @@ if __name__ == "__main__":
         if start:
             phase = reader.phase_at(start)
             breakpoint()
+
+    if True:
+        log83 = Path.cwd().joinpath(
+            "data/autres_manip/Manip_souris83/testLog - 2026-04-27Sh2Het83SSFiber.log.txt"
+        )
+        t = datetime(2026, 4, 29, 15, 58, 5, 711000)
+        reader = FiberLogReader(log83)
+        reader.zone_at(t)
+        breakpoint()

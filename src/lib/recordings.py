@@ -94,6 +94,7 @@ def parse_recording_info_from_path(
                 )
                 if log_reader:
                     phase = log_reader.phase_at(recording_time)
+                    zone = log_reader.zone_at(recording_time)
             else:
                 return None
         case FiberAcquisitionMode.PYPHOTOMETRY:
