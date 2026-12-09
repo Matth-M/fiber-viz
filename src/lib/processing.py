@@ -101,9 +101,10 @@ def auc_data(
     # Useful for debugging when events index are not known
     if debug:
         df_index = get_recording_events(recording_path, mode)
-        if df_index is None:
+        if df_index is not None:
+            events_idx = list(df_index.index.values)
+        else:
             quit()
-        events_idx = list(df_index.index.values)
     ###############################################################################################
 
     if len(events_idx) == 0:
