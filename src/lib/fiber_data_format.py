@@ -2,7 +2,6 @@ import argparse
 import io
 import logging
 import re
-from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
@@ -95,36 +94,6 @@ def parse_pyphotometry_csv(
     return df
 
 
-def convert_RWD_and_write(csv_path: Path, out_directory: Path):
-    df = parse_pyphotometry_csv(csv_path)
-    write_RWD_csv(df, csv_path.stem, out_directory)
-
-
-def read_header() -> str:
-    with Path("./data/rwd_header.txt").open("r") as f:
-        return f.read()
-
-
-def write_RWD_csv(df: pd.DataFrame, name: str, out_directory: Path):
-    header = read_header()
-    out_directory.mkdir(exist_ok=True)
-    output_path = out_directory.joinpath(Path(f"RWD_{name}.csv"))
-    with output_path.open("w", encoding="utf-8") as f:
-        # RWD requires a header to read data files
-        f.write(header)
-        df.write_csv(f)
-
-
-def convert_directory_RWD(input_dir: Path, out_directory: Path, write=True):
-    data_files = list(input_dir.glob("*.csv"))
-    with ProcessPoolExecutor(max_workers=16) as executor:
-        executor.map(
-            convert_RWD_and_write,
-            data_files,
-            [out_directory] * len(data_files),
-        )
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -141,12 +110,8 @@ if __name__ == "__main__":
     loglevel = logging.DEBUG if args.debug else logging.WARNING
     logging.basicConfig(level=loglevel)
 
-    if False:
-        input_dir = args.directory
-        now = datetime.now()
-        now_str = now.strftime("%Y%m%dT%H%M%S")
-        write = not args.dry_run
-        output_directory = Path(f"out_{input_dir.stem}_{now_str}")
-        if write:
-            output_directory.mkdir()
-        convert_directory_RWD(input_dir, output_directory, write)
+    if True:
+        mouse_folder = Path.cwd().joinpath("data/autres_manip/Sh2KO28_26_10_26")
+        recording = mouse_folder.joinpath(
+            "SSFibermaleSh2KO28_26_10_26 sugar Phase.PHASE1 28_0-2026-10-26-162923.csv"
+        )
