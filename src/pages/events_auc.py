@@ -12,7 +12,6 @@ from src.lib.processing import mouse_export_auc_data, timestamp_from_row
 from src.lib.recordings import (
     get_recording_events,
     get_recordings_mouse_folder,
-    parse_name_number_from_path,
 )
 from src.utils import DATA_ROOT, get_time
 
@@ -104,10 +103,10 @@ def graph_file(mouse_folder, mode):
 
     files = [
         {
-            "label": f"{mouse_name}_{recording_number}",
+            "label": f"{info.mousename}_{info.id}",
             "value": str(recording_path.absolute()),
         }
-        for recording_number, mouse_name, recording_path in get_recordings_mouse_folder(
+        for recording_path, info in get_recordings_mouse_folder(
             mouse_folder, FiberAcquisitionMode(mode)
         )
     ]
@@ -185,12 +184,6 @@ def update_events(recording_path, mode):
     recording_path = Path(recording_path)
     mode = FiberAcquisitionMode(mode)
 
-    name_number_opt = parse_name_number_from_path(recording_path, mode)
-    if name_number_opt:
-        _, recording_number = name_number_opt
-    else:
-        return []
-
     events_df = get_recording_events(recording_path, mode)
     if events_df is None:
         return []
@@ -250,9 +243,7 @@ def update_boxplot(
     for i, pair in enumerate(auc_pairs):
         auc, (row_before, row_after) = pair
         auc_list.append(
-            html.Li(
-                f"pair {i}: {row_before['Events']} - {row_after['Events']}: {auc}"
-            )
+            html.Li(f"pair {i}: {row_before['Events']} - {row_after['Events']}: {auc}")
         )
     return (
         fig,
