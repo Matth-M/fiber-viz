@@ -176,10 +176,14 @@ def auc_data(
     return df, tuple(pairs_auc), None
 
 
-def delta_f(ch410, ch470):
+def isofit(ch410, ch470):
     fit_coeffs = np.polyfit(ch410, ch470, 1)
-    isofit = np.polyval(fit_coeffs, ch410)
-    return ((ch470 - isofit) / isofit) * 100
+    return np.polyval(fit_coeffs, ch410)
+
+
+def delta_f(ch410, ch470):
+    fit = isofit(ch410, ch470)
+    return ((ch470 - fit) / fit) * 100
 
 
 def get_baseline(

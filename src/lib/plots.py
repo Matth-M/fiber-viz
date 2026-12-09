@@ -7,9 +7,17 @@ from plotly import graph_objects as go
 
 from src.lib.constants import DEFAULT_AFTER_DELTA, DEFAULT_BASELINE_DELTA
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
-from src.lib.processing import auc_data, channel_means, get_baseline, timestamp_from_row
+from src.lib.processing import (
+    auc_data,
+    channel_means,
+    delta_f,
+    get_baseline,
+    isofit,
+    timestamp_from_row,
+)
 from src.lib.recordings import (
     get_rows_matching_events,
+    parse_recording,
     validate_recording,
 )
 from src.utils import setup_logging
@@ -148,6 +156,36 @@ def photobleaching_plot(mouse_folder: Path, mode: FiberAcquisitionMode) -> go.Fi
     return fig
 
 
+def recording_plot(recording: Path, mode: FiberAcquisitionMode) -> go.Figure:
+    df = parse_recording(recording, mode)
+    if df is None:
+        return go.Figure()
+    df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
+    df["isofit"] = isofit(df["CH1-410"], df["CH1-470"])
+    X = df["TimeStamp"].dt.total_seconds()
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=X, y=df["CH1-410"], name="CH1-410", line_color="red"))
+    fig.add_trace(go.Scatter(x=X, y=df["CH1-470"], name="CH1-470", line_color="black"))
+    fig.add_trace(
+        go.Scatter(x=X, y=df["isofit"], name="CH1-410 isofit", line_color="blue")
+    )
+    fig.add_trace(
+        go.Scatter(x=X, y=df["delta_f"], name="deltaf/f", line_color="lightgreen")
+    )
+    fig.add_annotation(
+        text="Click on the legend to display or remove signals",
+        showarrow=False,
+        xref="paper",
+        yref="paper",
+        x=1,
+        y=1,
+    )
+    fig.update_layout(
+        title="Fluorescent signals", xaxis_title="time (ms)", yaxis_title="percentage"
+    )
+    return fig
+
+
 if __name__ == "__main__":
     setup_logging(debug=True)
 
@@ -159,6 +197,7 @@ if __name__ == "__main__":
 
     if True:
         from src.lib.recordings import get_recording_events
+
         mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
 
         recording1 = mouse_folder.joinpath(
@@ -182,7 +221,6 @@ if __name__ == "__main__":
             "Sh2Het86SSfiber270426 59/2026_04_27-22_30_00/Fluorescence.csv"
         )
         mode = FiberAcquisitionMode.RWD
-
 
         events_idx = get_recording_events(recording, mode)
         fig, auc_pairs, err_msg = auc_plot(

@@ -7,6 +7,7 @@ import pandas as pd
 from dash import Input, Output, callback, dcc, html
 from plotly import graph_objects as go
 
+from src.lib.plots import recording_plot
 from src.lib.recordings import FiberAcquisitionMode, get_recordings_mouse_folder
 from src.utils import DATA_ROOT
 
@@ -95,46 +96,18 @@ def experiment_file(folder, mode):
 @callback(
     Output("signal_graph", "figure"),
     Input("experiment_file", "value"),
+    Input("mode_selection", "value"),
 )
-def display_graph_from_csv(csv):
+def display_graph_from_csv(csv, mode):
 
     if csv is None:
         return go.Figure()
 
-    df = pd.read_csv(csv, skiprows=1)
-    df = df.loc[:, ~df.columns.str.contains("^Unnamed")]
-    del df["Events"]
+    recording = Path(csv)
+    if not recording.exists():
+        return go.Figure()
 
-    X = df.iloc[:, 0]
-    Y1 = df.iloc[:, 1]
-    Y2 = df.iloc[:, 2]
-    coeff_du_fit = np.polyfit(Y1, Y2, 1)
-    isofit = np.polyval(coeff_du_fit, Y1)  # pour isofit y1
-    deltaf_f = ((Y2 - isofit) / isofit) * 100
+    mode = FiberAcquisitionMode(mode)
 
-    fig = go.Figure()
-
-    # TODO:
-    # if checklist_option == []:
-    #     return fig
-    # if 'CH1-410' in checklist_option:
-    fig.add_trace(go.Scatter(x=X, y=Y1, name="CH1-410", line_color="red"))
-
-    # if 'CH1-470' in checklist_option:
-    fig.add_trace(go.Scatter(x=X, y=Y2, name="CH1-470", line_color="black"))
-    # if 'CH1-410 isofit' in checklist_option:
-    fig.add_trace(go.Scatter(x=X, y=isofit, name="CH1-410 isofit", line_color="blue"))
-    # if 'deltaf/f' in checklist_option:
-    fig.add_trace(go.Scatter(x=X, y=deltaf_f, name="deltaf/f", line_color="lightgreen"))
-    fig.add_annotation(
-        text="Click on the legend to display or remove signals",
-        showarrow=False,
-        xref="paper",
-        yref="paper",
-        x=1,
-        y=1,
-    )
-    fig.update_layout(
-        title="Fluorescent signals", xaxis_title="time (ms)", yaxis_title="percentage"
-    )
+    fig = recording_plot(recording, mode)
     return fig
