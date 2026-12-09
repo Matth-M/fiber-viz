@@ -22,12 +22,14 @@ def setup_logging(debug: bool):
     logDir.mkdir(exist_ok=True)
     logFile = logDir.joinpath(f"{get_time()}.log")
 
-    # TODO:
-    # Symlink can cause OSError
-    # symlink = logFile.parent.joinpath("latest.log")
-    # if symlink.exists():
-    #     symlink.unlink()
-    # symlink.symlink_to(logFile)
+    try:
+        symlink = logFile.parent.joinpath("latest.log")
+        if symlink.exists():
+            symlink.unlink()
+        symlink.symlink_to(logFile)
+    except Exception:
+        # Unpriviledged users cannot create symlink on windows: https://docs.python.org/3/library/os.html#os.symlink
+        pass
 
     fileLogs = logging.FileHandler(logFile)
     streamLog = logging.StreamHandler()
