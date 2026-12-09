@@ -12,6 +12,7 @@ from src.lib.constants import (
     SAMPLING_PERIOD,
 )
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
+from src.lib.FiberLogReader import FiberLogReader
 from src.lib.recordings import (
     get_recording_events,
     get_recordings_mouse_folder,
@@ -29,6 +30,7 @@ def mouse_export_auc_data(
     mode: FiberAcquisitionMode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
+    log_reader: FiberLogReader | None = None,
 ) -> pd.DataFrame:
     data = {
         "recording_number": [],
@@ -39,7 +41,9 @@ def mouse_export_auc_data(
         "auc": [],
         "duration(s)": [],
     }
-    for recording_path, info in get_recordings_mouse_folder(mouse_folder, mode):
+    for recording_path, info in get_recordings_mouse_folder(
+        mouse_folder, mode, log_reader
+    ):
         events = get_recording_events(recording_path, mode)
         if events is None:
             logger.debug(recording_path)
@@ -58,7 +62,7 @@ def mouse_export_auc_data(
         for auc, (evt_before, evt_after) in auc_pairs:
             data["recording_number"].append(info.id)
             data["zone"].append("TODO")
-            data["phase"].append("TODO")
+            data["phase"].append(info.phase)
             data["event_before"].append(evt_before["Events"])
 
             evt_after_name = evt_after["Events"]

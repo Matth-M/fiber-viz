@@ -129,7 +129,9 @@ def find_log_from_mouse_folder(mouse_folder: Path):
 
 
 def get_recordings_mouse_folder(
-    mouse_folder: Path, mode: FiberAcquisitionMode
+    mouse_folder: Path,
+    mode: FiberAcquisitionMode,
+    log_reader: FiberLogReader | None = None,
 ) -> list[tuple[Path, RecordingInfo]]:
     recordings = []
     query = None
@@ -144,7 +146,7 @@ def get_recordings_mouse_folder(
             query = "**/Fluorescence.csv"
 
     for f in mouse_folder.glob(query):
-        info = parse_recording_info_from_path(f, mode)
+        info = parse_recording_info_from_path(f, mode, log_reader)
         if info:
             recordings.append((f, info))
         else:
