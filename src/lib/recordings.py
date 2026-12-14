@@ -76,8 +76,6 @@ def parse_recording_info_from_path(
     log_reader: FiberLogReader  # Needed to extract zone/phase in RWD mode
     | None = None,
 ) -> RecordingInfo | None:
-    mousename = None
-    recording_id = None
     zone = None
     phase = None
     recording_time = None
@@ -98,7 +96,6 @@ def parse_recording_info_from_path(
             else:
                 return None
         case FiberAcquisitionMode.PYPHOTOMETRY:
-            logger.debug("PYPHOTOMETRY")
             recording_name = path.stem
             # e.g. matches: SSFibermaleSh2KO28_26_10_26 housing Phase.PHASE2 64_0-2026-10-26-180024
             match = re.match(
