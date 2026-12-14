@@ -2,12 +2,14 @@ import argparse
 import io
 import logging
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import Enum
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from src.lib.constants import column_name_mappping_from_pyphotometry
 
 logger = logging.getLogger(__name__)
 
@@ -76,15 +78,30 @@ def parse_pyphotometry_csv(
     )
     df = df.loc[:, ~df.columns.str.contains("^Unnamed|Digital")]
 
+    # Rename AnalogX columns to CH1-410, CH1-470
+    rename_dict = {}
+    for pattern, expected in column_name_mappping_from_pyphotometry.items():
+        cols_matching = df.columns[df.columns.str.contains(pattern)]
+        if len(cols_matching) > 0:
+            rename_dict[cols_matching[0]] = expected
+            continue
+    df = df.rename(columns=rename_dict)
+
+    # Construct TimeStamp column
+    # Channels are sampled sequentially, each row data corresponds to a full round of sample of
+    # every channels. So 'row period' is sample_period * channel_count
+    channels = len(df.columns)
+    sample_period = 1 / sample_rate
+    row_period = sample_period * channels
+    df["TimeStamp"] = df.index * timedelta(microseconds=row_period * 10e6)
+
+    # Add events column
     event_column = [None] * len(df)
-    sample_rate_us = sample_rate / 10**6
+    sample_rate_us = sample_rate / 10e6
     for text, timestamp in events:
         delta_us = (timestamp - start).microseconds
         event_idx = round(delta_us * sample_rate_us)
         event_column[event_idx] = text
-
-    # RWD columns:
-    # TimeStamp, Events, CH1-410, CH1-470
     df["Events"] = event_column
     for col in df.columns:
         if re.search("Analog", col):
@@ -115,3 +132,4 @@ if __name__ == "__main__":
         recording = mouse_folder.joinpath(
             "SSFibermaleSh2KO28_26_10_26 sugar Phase.PHASE1 28_0-2026-10-26-162923.csv"
         )
+        df = parse_pyphotometry_csv(recording)
