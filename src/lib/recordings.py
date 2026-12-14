@@ -100,6 +100,7 @@ def parse_recording_info_from_path(
         case FiberAcquisitionMode.PYPHOTOMETRY:
             logger.debug("PYPHOTOMETRY")
             recording_name = path.stem
+            # e.g. matches: SSFibermaleSh2KO28_26_10_26 housing Phase.PHASE2 64_0-2026-10-26-180024
             match = re.match(
                 r"(?P<mousename>\w+)_[\d_]+\s*(?P<zone>\w+)\s*(?P<phase>[\w\.]+)\s*(?P<recording_id>\d+)_(?P<recording_device_id>\d+)-(?P<recording_time>\d{4}-\d\d-\d\d-\d+)",
                 recording_name,
@@ -114,7 +115,13 @@ def parse_recording_info_from_path(
                 recording_time = datetime.strptime(
                     mdict["recording_time"], "%Y-%m-%d-%H%M%S"
                 )
-            else:
+
+            # Old pyphotometry name, e.g. Sh2WT87SS1 99
+            old_match = re.match(r"(\w+)\s+(\d+)", recording_name)
+            if old_match:
+                mousename, recording_id = old_match.groups()
+                recording_id = int(recording_id)
+            if not match and not old_match:
                 return None
     return RecordingInfo(recording_id, mousename, zone, phase, recording_time)
 
