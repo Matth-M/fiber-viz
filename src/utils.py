@@ -5,7 +5,7 @@ from pathlib import Path
 
 def datetime_to_str(d: datetime) -> str:
     date_format = "%FT%H%M%S"
-    return d.now().strftime(date_format)
+    return d.strftime(date_format)
 
 
 def get_time() -> str:
