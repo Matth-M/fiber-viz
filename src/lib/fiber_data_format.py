@@ -80,7 +80,10 @@ def parse_pyphotometry_csv(
 
     # Rename AnalogX columns to CH1-410, CH1-470
     rename_dict = {}
-    for pattern, expected in column_name_mappping_from_pyphotometry.items():
+    channel_count = 2
+    for pattern, expected in column_name_mappping_from_pyphotometry[
+        channel_count
+    ].items():
         cols_matching = df.columns[df.columns.str.contains(pattern)]
         if len(cols_matching) > 0:
             rename_dict[cols_matching[0]] = expected
