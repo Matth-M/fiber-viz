@@ -166,7 +166,7 @@ def auc_data(
     ]
     auc_after = np.trapezoid(df_after["delta_f_baseline_clipped"], dx=dx)
     after_duration = (
-        last_event_timestamp - last_event_timestamp + after_delta
+        last_event_timestamp - timestamp_from_row(df_after.iloc[-1])
     ).total_seconds()
     normalized_auc_after = auc_after / after_duration
 

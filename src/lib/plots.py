@@ -114,7 +114,12 @@ def auc_plot(
     # After out end
     end_event_row = events_rows[-1]
     end_event_timestamp = timestamp_from_row(end_event_row)
-    after_end_event_x = (end_event_timestamp + after_delta).total_seconds()
+    df_after = df[
+        df["TimeStamp"].between(end_event_timestamp, end_event_timestamp + after_delta)
+    ]
+
+    after_end_event_timestamp = timestamp_from_row(df_after.iloc[-1])
+    after_end_event_x = after_end_event_timestamp.total_seconds()
     fig.add_vline(
         x=after_end_event_x,
         line_width=line_width,
@@ -122,7 +127,7 @@ def auc_plot(
         annotation_position=annotation_position,
         line_dash="dash",
         line_color="brown",
-        annotation_text=f"{end_event_row['Events']} + {after_delta.total_seconds()}s",
+        annotation_text=f"{end_event_row['Events']} + {(after_end_event_timestamp - end_event_timestamp).total_seconds()}s",
     )
 
     fig.update_layout(
