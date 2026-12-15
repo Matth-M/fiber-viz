@@ -131,9 +131,16 @@ if __name__ == "__main__":
     loglevel = logging.DEBUG if args.debug else logging.WARNING
     logging.basicConfig(level=loglevel)
 
-    if True:
+    if False:
         mouse_folder = Path.cwd().joinpath("data/autres_manip/Sh2KO28_26_10_26")
         recording = mouse_folder.joinpath(
             "SSFibermaleSh2KO28_26_10_26 sugar Phase.PHASE1 28_0-2026-10-26-162923.csv"
         )
         df = parse_pyphotometry_csv(recording)
+
+    if True:
+        recording = Path(
+            "C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/Sh2KO28_26_10_26/SSFibermaleSh2KO28_26_10_26 housing Phase.PHASE2 134_0-2026-10-27-130000.csv"
+        )
+        df = parse_pyphotometry_csv(recording)
+        breakpoint()
