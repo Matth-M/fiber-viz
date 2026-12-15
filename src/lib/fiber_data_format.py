@@ -63,7 +63,6 @@ def parse_pyphotometry_csv(
         if line.startswith("ExternalEvent"):
             # event line example:
             # ExternalEvent,poke sugar ok,2026-10-26 17:32:33.997770
-            logger.debug(line)
             _, event, timestamp = line.strip().split(",")
             evt_timestamp = datetime.fromisoformat(timestamp)
             events.append((event, evt_timestamp))
