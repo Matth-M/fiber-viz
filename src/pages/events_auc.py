@@ -247,7 +247,7 @@ def update_boxplot(
         return go.Figure(), "", f"Error: {error_msg}"
 
     auc_list = []
-    for i, pair in enumerate(auc_pairs):
+    for i, pair in enumerate(auc_pairs, start=1):
         auc, (row_before, row_after) = pair
         auc_list.append(
             html.Li(f"pair {i}: {row_before['Events']} - {row_after['Events']}: {auc}")
