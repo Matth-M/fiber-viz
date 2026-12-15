@@ -1,0 +1,2 @@
+- clip after duration to end of recording
+- handle multiple channels
