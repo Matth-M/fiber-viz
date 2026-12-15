@@ -70,6 +70,8 @@ def parse_pyphotometry_csv(
         if not line.startswith(("timestamp", "ExternalEvent")):
             cleaned_content.append(line.strip())
 
+    # Pyphotomtry adds a column with sample index
+    cleaned_content[0] = cleaned_content[0] + ",sample_index"
     df = pd.read_csv(
         io.StringIO("\n".join(cleaned_content)),
         index_col=False,  # There is no index column in the csv file
