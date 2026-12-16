@@ -165,28 +165,43 @@ def recording_plot(recording: Path, mode: FiberAcquisitionMode) -> go.Figure:
     df = parse_recording(recording, mode)
     if df is None:
         return go.Figure()
-    df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
-    df["isofit"] = isofit(df["CH1-410"], df["CH1-470"])
     X = df["TimeStamp"].dt.total_seconds()
     fig = go.Figure()
+
+    # 470nm
+    df["isofit-470"] = isofit(df["CH1-410"], df["CH1-470"])
+    df["delta_f-470"] = delta_f(df["CH1-410"], df["CH1-470"])
     fig.add_trace(go.Scatter(x=X, y=df["CH1-410"], name="CH1-410", line_color="red"))
     fig.add_trace(go.Scatter(x=X, y=df["CH1-470"], name="CH1-470", line_color="black"))
     fig.add_trace(
-        go.Scatter(x=X, y=df["isofit"], name="CH1-410 isofit", line_color="blue")
+        go.Scatter(x=X, y=df["isofit-470"], name="CH1-470 isofit", line_color="blue")
     )
     fig.add_trace(
-        go.Scatter(x=X, y=df["delta_f"], name="deltaf/f", line_color="lightgreen")
+        go.Scatter(
+            x=X, y=df["delta_f-470"], name="deltaf/f 470nm", line_color="lightgreen"
+        )
     )
-    fig.add_annotation(
-        text="Click on the legend to display or remove signals",
-        showarrow=False,
-        xref="paper",
-        yref="paper",
-        x=1,
-        y=1,
-    )
+
+    # 560nm
+    if "CH1-560" in df:
+        df["isofit-560"] = isofit(df["CH1-410"], df["CH1-560"])
+        df["delta_f-560"] = delta_f(df["CH1-410"], df["CH1-560"])
+        fig.add_trace(
+            go.Scatter(x=X, y=df["CH1-560"], name="CH1-560", line_color="gray")
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=X, y=df["isofit-560"], name="CH1-560 isofit", line_color="cyan"
+            )
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=X, y=df["delta_f-560"], name="deltaf/f 560nm", line_color="orange"
+            )
+        )
+
     fig.update_layout(
-        title="Fluorescent signals", xaxis_title="time (ms)", yaxis_title="percentage"
+        title="Fluorescent signals", xaxis_title="time (s)", yaxis_title="percentage"
     )
     return fig
 
@@ -200,7 +215,7 @@ if __name__ == "__main__":
     parser.add_argument("--show", "-s", action="store_true")
     args = parser.parse_args()
 
-    if True:
+    if False:
         from src.lib.recordings import get_recording_events
 
         mouse_folder = Path.cwd().joinpath("data/autres_manip/Manip_souris83")
@@ -245,4 +260,16 @@ if __name__ == "__main__":
         mode = FiberAcquisitionMode.RWD
 
         fig = photobleaching_plot(mouse_folder, mode)
+        fig.show()
+
+    # Test 3 channels
+    if True:
+        recording = Path(
+            "C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/test_3channels/SSFibermaleSh2Het78_GCaMP8m+rDa3m_14_12_26 housing Phase.PHASE1 15_0-2026-12-14-181544.csv"
+        )
+        recording = Path("C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/test_3channels/SSFibermaleSh2Het78_GCaMP8m+rDa3m_14_12_26 social Phase.PHASE1 5_0-2026-12-14-175728.csv")
+        recording = Path("C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/Sh2KO28_26_10_26/SSFibermaleSh2KO28_26_10_26 housing Phase.PHASE2 70_0-2026-10-26-190000.csv")
+        recording = Path("C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/test_3channels/SSFibermaleSh2Het78_GCaMP8m+rDa3m_14_12_26 sugar Phase.PHASE1 1_0-2026-12-14-175155.csv")
+        mode = FiberAcquisitionMode.PYPHOTOMETRY
+        fig = recording_plot(recording, mode)
         fig.show()
