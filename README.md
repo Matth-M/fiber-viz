@@ -26,6 +26,8 @@ just debug
   - `processing` for `auc` or the channels means
   - `plots` creates the actual `plotly` figures that are passed to the pages
 
+- `PYPHOTOMETRY` naming convention: `mousename___date...` -> `___` to help parsing mousename at start of recording name.
+
 # Dev
 
 To run a `lib` file directly, use:
