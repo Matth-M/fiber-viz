@@ -176,14 +176,14 @@ def auc_data(
     return df, tuple(pairs_auc), None
 
 
-def isofit(ch410, ch470):
-    fit_coeffs = np.polyfit(ch410, ch470, 1)
-    return np.polyval(fit_coeffs, ch410)
+def isofit(control_channel: pd.Series, channel_to_fit: pd.Series):
+    fit_coeffs = np.polyfit(control_channel, channel_to_fit, 1)
+    return np.polyval(fit_coeffs, control_channel)
 
 
-def delta_f(ch410, ch470):
-    fit = isofit(ch410, ch470)
-    return ((ch470 - fit) / fit) * 100
+def delta_f(control_channel: pd.Series, fluo_channel: pd.Series):
+    fit = isofit(control_channel, fluo_channel)
+    return ((fluo_channel - fit) / fit) * 100
 
 
 def get_baseline(
