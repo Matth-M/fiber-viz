@@ -17,3 +17,4 @@ class RecordingInfo(NamedTuple):
     zone: str | None
     phase: str | None
     time: datetime
+    recording_device_id: int | None

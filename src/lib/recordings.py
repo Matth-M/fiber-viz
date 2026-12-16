@@ -79,6 +79,7 @@ def parse_recording_info_from_path(
     zone = None
     phase = None
     recording_time = None
+    recording_device_id = None
     match mode:
         case FiberAcquisitionMode.RWD:
             recording_name = path.parent.parent.name
@@ -99,7 +100,7 @@ def parse_recording_info_from_path(
             recording_name = path.stem
             # e.g. matches: SSFibermaleSh2KO28_26_10_26 housing Phase.PHASE2 64_0-2026-10-26-180024
             match = re.match(
-                r"(?P<mousename>\w+)_[\d_]+\s*(?P<zone>\w+)\s*(?P<phase>[\w\.]+)\s*(?P<recording_id>\d+)_(?P<recording_device_id>\d+)-(?P<recording_time>\d{4}-\d\d-\d\d-\d+)",
+                r"(?P<mousename>.+)___[\d_]+\s*(?P<zone>\w+)\s*(?P<phase>[\w\.]+)\s*(?P<recording_id>\d+)_(?P<recording_device_id>\d+)-(?P<recording_time>\d{4}-\d\d-\d\d-\d+)",
                 recording_name,
             )
             if match:
@@ -108,6 +109,7 @@ def parse_recording_info_from_path(
                 recording_id = int(mdict["recording_id"])
                 zone = mdict["zone"]
                 phase = mdict["phase"]
+                recording_device_id = int(mdict["recording_device_id"])
                 # 2026-10-26-170000
                 recording_time = datetime.strptime(
                     mdict["recording_time"], "%Y-%m-%d-%H%M%S"
@@ -120,7 +122,9 @@ def parse_recording_info_from_path(
                 recording_id = int(recording_id)
             if not match and not old_match:
                 return None
-    return RecordingInfo(recording_id, mousename, zone, phase, recording_time)
+    return RecordingInfo(
+        recording_id, mousename, zone, phase, recording_time, recording_device_id
+    )
 
 
 def find_log_from_mouse_folder(mouse_folder: Path):
@@ -152,9 +156,11 @@ def get_recordings_mouse_folder(
 
     for f in mouse_folder.glob(query):
         info = parse_recording_info_from_path(f, mode, log_reader)
-        if info:
+        if (
+            info and info.recording_device_id == 0
+        ):  # 3 channels -> interested in recording 0 only
             recordings.append((f, info))
-        else:
+        if not info:
             # Malformed filename, e.g. with recording_number == '10kk'
             # is it 10, 100, 1000 ? Skip it
             logger.debug(f"unexpected filename format: {f}")
@@ -188,7 +194,7 @@ if __name__ == "__main__":
         log_reader = FiberLogReader(find_log_from_mouse_folder(mouse_folder))
         df = parse_recording(records[0][2], mode)
 
-    if True:
+    if False:
         mouse_folder = Path.cwd().joinpath("data/autres_manip/Sh2KO28_26_10_26")
         mode = FiberAcquisitionMode.PYPHOTOMETRY
         recording = mouse_folder.joinpath(
@@ -204,3 +210,9 @@ if __name__ == "__main__":
         log_reader = FiberLogReader(log)
         res = parse_recording_info_from_path(recording, mode, log_reader)
         print(res)
+
+    if True:
+        mouse_folder = Path.cwd().joinpath("data/autres_manip/test_3channels")
+        mode = FiberAcquisitionMode.PYPHOTOMETRY
+        r = get_recordings_mouse_folder(mouse_folder, mode)
+        breakpoint()
