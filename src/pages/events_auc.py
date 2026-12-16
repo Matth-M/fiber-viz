@@ -97,7 +97,7 @@ def experiment_folders(root_folder):
     Input(f"{PAGE_NAME}mouse_folder", "value"),
     Input("mode_selection", "value"),
 )
-def graph_file(mouse_folder, mode):
+def update_recording_options(mouse_folder, mode):
     if mouse_folder is None:
         return []
 
