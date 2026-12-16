@@ -1,0 +1,8 @@
+[2]
+Analog1= "CH1-410"
+Analog2= "CH1-470"
+
+[3]
+Analog1 = "CH1-470"
+Analog2 = "CH1-560"
+Analog3 = "CH1-410"

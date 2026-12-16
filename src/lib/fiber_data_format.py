@@ -2,6 +2,7 @@ import argparse
 import io
 import logging
 import re
+import tomllib
 from datetime import datetime, timedelta
 from enum import Enum
 from pathlib import Path
@@ -17,6 +18,7 @@ SAMPLE_RATE = 100
 SCALE_ANALOG_VALUE = 1 / 100
 
 CHANNELS = ["CH1-410", "CH1-470"]
+PYPHOTOMETRY_CHANNEL_NAME_FILE = "pyphotometry_channel_names.toml"
 
 
 class FiberAcquisitionMode(Enum):
@@ -78,17 +80,23 @@ def parse_pyphotometry_csv(
         dtype=np.float64,
     )
     df = df.loc[:, ~df.columns.str.contains("^Unnamed|Digital")]
+    df = df.astype({"sample_index": "int64"})
 
-    # Rename AnalogX columns to CH1-410, CH1-470
+    # Rename AnalogX columns to meaningful channel names with their wavelength
+    channel_count = len(df.columns[df.columns.str.contains("Analog")])
+    with Path.cwd().joinpath(PYPHOTOMETRY_CHANNEL_NAME_FILE).open("rb") as f:
+        mapping = tomllib.load(f)
+
     rename_dict = {}
-    channel_count = 2
-    for pattern, expected in column_name_mappping_from_pyphotometry[
-        channel_count
-    ].items():
+    for pattern, expected in mapping[str(channel_count)].items():
         cols_matching = df.columns[df.columns.str.contains(pattern)]
-        if len(cols_matching) > 0:
+        if len(cols_matching) == 1:
             rename_dict[cols_matching[0]] = expected
             continue
+        if len(cols_matching) > 1:
+            logger.warning(
+                f"More than 1 column matching {pattern} in {df.columns} ({recording})"
+            )
     df = df.rename(columns=rename_dict)
 
     # Construct TimeStamp column
@@ -138,9 +146,17 @@ if __name__ == "__main__":
         )
         df = parse_pyphotometry_csv(recording)
 
-    if True:
+    if False:
         recording = Path(
             "C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/Sh2KO28_26_10_26/SSFibermaleSh2KO28_26_10_26 housing Phase.PHASE2 134_0-2026-10-27-130000.csv"
+        )
+        df = parse_pyphotometry_csv(recording)
+        breakpoint()
+
+    if True:
+        # Test 3 channels
+        recording = Path(
+            "C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/test_3channels/SSFibermaleSh2Het78_GCaMP8m+rDa3m_14_12_26 housing Phase.PHASE1 15_0-2026-12-14-181544.csv"
         )
         df = parse_pyphotometry_csv(recording)
         breakpoint()
