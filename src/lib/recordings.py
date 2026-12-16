@@ -11,7 +11,7 @@ from src.lib.fiber_data_format import (
     parse_rwd_csv,
 )
 from src.lib.FiberLogReader import FiberLogReader
-from src.lib.types import RecordingId, RecordingInfo
+from src.lib.types import RecordingInfo
 from src.utils import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -20,21 +20,21 @@ logger = logging.getLogger(__name__)
 def validate_recording(
     recording: Path, mode: FiberAcquisitionMode, events_idx: list[int]
 ) -> tuple[RecordingInfo | None, str | None]:
-    # Validate recording
     info = parse_recording_info_from_path(recording, mode)
     if not info:
         error_message = f"Could not parse recording number: {recording}"
-        logger.debug(error_message)
         return None, error_message
     parsed_events = get_recording_events(recording, mode)
-    if parsed_events is None:
+    if parsed_events is None or len(parsed_events) == 0:
         error_message = f"Recording has no parsed events: {recording}"
-        logger.debug(error_message)
         return None, error_message
 
-    if not any(parsed_events.index.isin(events_idx)):
-        error_message = f"No events requested found in parsed events for this recording: {recording} {events_idx}"
-        logger.debug(error_message)
+    if not all(parsed_events):
+        error_message = f"Selected events are not all valid: {recording} {events_idx}"
+        return None, error_message
+
+    if len(set(events_idx) - (set(parsed_events.index))) != 0:
+        error_message = f"Some events requested are not present in recording: {recording} {events_idx}"
         return None, error_message
 
     return info, None
