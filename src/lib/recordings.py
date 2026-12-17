@@ -157,8 +157,12 @@ def get_recordings_mouse_folder(
     for f in mouse_folder.glob(query):
         info = parse_recording_info_from_path(f, mode, log_reader)
         if (
-            info and info.recording_device_id == 0
+            mode == FiberAcquisitionMode.PYPHOTOMETRY
+            and info
+            and info.recording_device_id == 0
         ):  # 3 channels -> interested in recording 0 only
+            recordings.append((f, info))
+        if mode == FiberAcquisitionMode.RWD and info:
             recordings.append((f, info))
         if not info:
             # Malformed filename, e.g. with recording_number == '10kk'
