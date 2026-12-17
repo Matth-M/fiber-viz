@@ -124,56 +124,68 @@ def auc_data(
         logger.debug(err_msg)
         return None, None, err_msg
 
-    df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
-
+    channels = [("470", "CH1-470")]
+    if "CH1-560" in df:
+        channels.append(("560", "CH1-560"))
+    pairs_auc = {channel: [] for channel, _ in channels}
     events_rows = get_rows_matching_events(df, events_idx)
 
-    # Baseline
-    # rows are sorted chronologically
-    baseline_event_timestamp = timestamp_from_row(events_rows[0])
-    baseline_opt = get_baseline(df, baseline_event_timestamp, baseline_delta)
-    if baseline_opt:
-        _, baseline_value = baseline_opt
-    else:
-        err_msg = f"Could not get baseline: {info.id}"
-        logger.debug(err_msg)
-        return None, None, err_msg
-    df["delta_f_baseline"] = df["delta_f"] - baseline_value
-    df["delta_f_baseline_clipped"] = df["delta_f_baseline"].clip(lower=0)
-
-    pairs_auc = []
-    # AUC between pairs of elements
-    for pair in it.pairwise(events_rows):
-        first_event_timestamp = timestamp_from_row(pair[0])
-        second_event_timestamp = timestamp_from_row(pair[1])
-        df_between_events = df[
-            df["TimeStamp"].between(first_event_timestamp, second_event_timestamp)
-        ]
-        auc_between = np.trapezoid(df_between_events["delta_f_baseline_clipped"], dx=dx)
-        between_events_duration = (
-            second_event_timestamp - first_event_timestamp
-        ).total_seconds()
-        normalized_auc_between = auc_between / between_events_duration
-        pairs_auc.append((normalized_auc_between, pair))
-
-    # AUC after last event + delta
-    last_event = events_rows[-1]
-    last_event_timestamp = timestamp_from_row(last_event)
-    df_after = df[
-        df["TimeStamp"].between(
-            last_event_timestamp, last_event_timestamp + after_delta
+    for channel, channel_column_name in channels:
+        df[f"delta_f_{channel}"] = delta_f(df["CH1-410"], df[channel_column_name])
+        # Baseline
+        # rows are sorted chronologically
+        baseline_event_timestamp = timestamp_from_row(events_rows[0])
+        baseline_opt = get_baseline(
+            df, channel, baseline_event_timestamp, baseline_delta
         )
-    ]
-    auc_after = np.trapezoid(df_after["delta_f_baseline_clipped"], dx=dx)
-    after_duration = (
-        last_event_timestamp - timestamp_from_row(df_after.iloc[-1])
-    ).total_seconds()
-    normalized_auc_after = auc_after / after_duration
+        if baseline_opt:
+            _, baseline_value = baseline_opt
+        else:
+            err_msg = f"Could not get baseline: {info.id}"
+            logger.debug(err_msg)
+            return None, None, err_msg
+        df[f"delta_f_baseline_{channel}"] = df[f"delta_f_{channel}"] - baseline_value
+        df[f"delta_f_baseline_clipped_{channel}"] = df[
+            f"delta_f_baseline_{channel}"
+        ].clip(lower=0)
 
-    last_event_row = df_after.iloc[0]
-    last_event_delta_row = df_after.iloc[-1]
-    pairs_auc.append((normalized_auc_after, (last_event_row, last_event_delta_row)))
-    return df, tuple(pairs_auc), None
+        pairs_auc[channel] = []
+        # AUC between pairs of elements
+        for pair in it.pairwise(events_rows):
+            first_event_timestamp = timestamp_from_row(pair[0])
+            second_event_timestamp = timestamp_from_row(pair[1])
+            df_between_events = df[
+                df["TimeStamp"].between(first_event_timestamp, second_event_timestamp)
+            ]
+            auc_between = np.trapezoid(
+                df_between_events[f"delta_f_baseline_clipped_{channel}"], dx=dx
+            )
+            between_events_duration = (
+                second_event_timestamp - first_event_timestamp
+            ).total_seconds()
+            normalized_auc_between = auc_between / between_events_duration
+            pairs_auc[channel].append((normalized_auc_between, pair))
+
+        # AUC after last event + delta
+        last_event = events_rows[-1]
+        last_event_timestamp = timestamp_from_row(last_event)
+        df_after = df[
+            df["TimeStamp"].between(
+                last_event_timestamp, last_event_timestamp + after_delta
+            )
+        ]
+        auc_after = np.trapezoid(df_after[f"delta_f_baseline_clipped_{channel}"], dx=dx)
+        after_duration = (
+            last_event_timestamp - timestamp_from_row(df_after.iloc[-1])
+        ).total_seconds()
+        normalized_auc_after = auc_after / after_duration
+
+        last_event_row = df_after.iloc[0]
+        last_event_delta_row = df_after.iloc[-1]
+        pairs_auc[channel].append(
+            (normalized_auc_after, (last_event_row, last_event_delta_row))
+        )
+    return df, pairs_auc, None
 
 
 def isofit(control_channel: pd.Series, channel_to_fit: pd.Series):
@@ -188,12 +200,13 @@ def delta_f(control_channel: pd.Series, fluo_channel: pd.Series):
 
 def get_baseline(
     df: pd.DataFrame,
+    channel: str,
     baseline_event_timestamp: timedelta,
     baseline_delta=timedelta(seconds=1.0),
 ) -> tuple[timedelta, float] | None:
     # Select first line matching baseline event, get its datetime
-    if "delta_f" not in df:
-        df["delta_f"] = delta_f(df["CH1-410"], df["CH1-470"])
+    if f"delta_f_{channel}" not in df:
+        df[f"delta_f_{channel}"] = delta_f(df["CH1-410"], df[f"CH1-{channel}"])
 
     baseline_timestamp = baseline_event_timestamp - baseline_delta
     after_baseline_time_df = df[df["TimeStamp"] >= baseline_timestamp]
@@ -201,7 +214,7 @@ def get_baseline(
         logger.debug(f"No samples after baseline: {baseline_event_timestamp}")
         return None
 
-    baseline_value = after_baseline_time_df.iloc[0]["delta_f"]
+    baseline_value = after_baseline_time_df.iloc[0][f"delta_f_{channel}"]
 
     return baseline_timestamp, baseline_value
 
@@ -239,8 +252,8 @@ if __name__ == "__main__":
     parser.add_argument("--export", action="store_true")
     args = parser.parse_args()
 
-    if True:
-        # if False:
+    # if True:
+    if False:
         from src.lib.recordings import find_log_from_mouse_folder
 
         mouse_folder = Path.cwd().joinpath("./data/autres_manip/Manip_souris83")
@@ -327,3 +340,12 @@ if __name__ == "__main__":
                 f"pair {i}: {row_before['Events']} - {row_after['Events']}: {auc}"
             )
         print("\n".join(display))
+
+    if True:
+        mouse_folder = Path.cwd().joinpath("data/autres_manip/test_3channels")
+        mode = FiberAcquisitionMode.PYPHOTOMETRY
+        recordings = get_recordings_mouse_folder(mouse_folder, mode)
+        for path, _ in recordings:
+            df, pairs, err_msg = auc_data(path, mode, [], debug=True)
+            if err_msg:
+                continue
