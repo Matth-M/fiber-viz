@@ -3,7 +3,9 @@ from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
+import scipy.signal as signal
 from plotly import graph_objects as go
+from scipy.ndimage import gaussian_filter1d
 
 from src.lib.constants import DEFAULT_AFTER_DELTA, DEFAULT_BASELINE_DELTA
 from src.lib.fiber_data_format import CHANNELS, FiberAcquisitionMode
@@ -17,7 +19,6 @@ from src.lib.processing import (
 )
 from src.lib.recordings import (
     get_rows_matching_events,
-    parse_recording,
     validate_recording,
 )
 from src.utils import setup_logging
@@ -161,7 +162,7 @@ def photobleaching_plot(mouse_folder: Path, mode: FiberAcquisitionMode) -> go.Fi
     return fig
 
 
-def recording_plot(df:pd.DataFrame, mode: FiberAcquisitionMode) -> go.Figure:
+def recording_plot(df: pd.DataFrame, mode: FiberAcquisitionMode) -> go.Figure:
     X = df["TimeStamp"].dt.total_seconds()
     fig = go.Figure()
 
@@ -200,6 +201,94 @@ def recording_plot(df:pd.DataFrame, mode: FiberAcquisitionMode) -> go.Figure:
     fig.update_layout(
         title="Fluorescent signals", xaxis_title="time (s)", yaxis_title="percentage"
     )
+    return fig
+
+
+def smoothing_fig(
+    df: pd.DataFrame,
+    sigma,
+    find_peaks=False,
+    rel_height=None,
+    distance=None,
+    prominence=None,
+    width=None,
+    peakutils=False,
+    thres=None,
+    min_dist=None,
+) -> go.Figure:
+
+    X = df["TimeStamp"].dt.total_seconds()
+
+    data_channels = [("470", "CH1-470", "lightgreen","black")]
+    if "CH1-560" in df:
+        data_channels.append(("560", "CH1-560", "orange","gray"))
+    fig = go.Figure()
+    for channel, channel_column_name, deltaf_color, smoothed_color in data_channels:
+        deltaf = delta_f(df["CH1-410"], df[channel_column_name])
+        smoothed = gaussian_filter1d(deltaf, sigma=sigma)
+        fig.add_trace(
+            go.Scatter(
+                x=X,
+                y=deltaf,
+                name=f"deltaf/f {channel}nm",
+                line_color=deltaf_color,
+                mode="lines",
+                line=dict(width=3),
+            )
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=X,
+                y=smoothed,
+                name=f"smoothed deltaf/f {channel}nm",
+                line_color=smoothed_color,
+            )
+        )
+
+        # Only add peaks when requested
+        if find_peaks:
+            T, _ = signal.find_peaks(
+                smoothed, distance=distance, prominence=prominence, width=width
+            )
+            peaks_X = X.iloc[T]
+            peaks_Y = smoothed[T]
+            numberofpeaks = len(T)
+            fig.add_trace(
+                go.Scatter(
+                    x=peaks_X,
+                    y=peaks_Y,
+                    mode="markers",
+                    name=f"Peaks : {numberofpeaks}",
+                    marker=dict(size=4, color="red"),
+                )
+            )
+            fig.update_layout(
+                title="Find_peaks algorithm",
+                xaxis_title="time (ms)",
+                yaxis_title="percentage",
+            )
+
+        if peakutils:
+            import peakutils
+
+            T = peakutils.indexes(smoothed, thres=0.3, min_dist=20, thres_abs=False)
+            peaks_X = X.iloc[T]
+            peaks_Y = smoothed[T]
+            numberofpeaks = len(T)
+            fig.add_trace(
+                go.Scatter(
+                    x=peaks_X,
+                    y=peaks_Y,
+                    mode="markers",
+                    name=f"Peaks : {numberofpeaks}",
+                    marker=dict(size=4, color="red"),
+                )
+            )
+            fig.update_layout(
+                title="PeakUtils algorithm",
+                xaxis_title="time (ms)",
+                yaxis_title="percentage",
+            )
     return fig
 
 
@@ -264,9 +353,15 @@ if __name__ == "__main__":
         recording = Path(
             "C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/test_3channels/SSFibermaleSh2Het78_GCaMP8m+rDa3m_14_12_26 housing Phase.PHASE1 15_0-2026-12-14-181544.csv"
         )
-        recording = Path("C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/test_3channels/SSFibermaleSh2Het78_GCaMP8m+rDa3m_14_12_26 social Phase.PHASE1 5_0-2026-12-14-175728.csv")
-        recording = Path("C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/Sh2KO28_26_10_26/SSFibermaleSh2KO28_26_10_26 housing Phase.PHASE2 70_0-2026-10-26-190000.csv")
-        recording = Path("C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/test_3channels/SSFibermaleSh2Het78_GCaMP8m+rDa3m_14_12_26 sugar Phase.PHASE1 1_0-2026-12-14-175155.csv")
+        recording = Path(
+            "C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/test_3channels/SSFibermaleSh2Het78_GCaMP8m+rDa3m_14_12_26 social Phase.PHASE1 5_0-2026-12-14-175728.csv"
+        )
+        recording = Path(
+            "C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/Sh2KO28_26_10_26/SSFibermaleSh2KO28_26_10_26 housing Phase.PHASE2 70_0-2026-10-26-190000.csv"
+        )
+        recording = Path(
+            "C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/test_3channels/SSFibermaleSh2Het78_GCaMP8m+rDa3m_14_12_26 sugar Phase.PHASE1 1_0-2026-12-14-175155.csv"
+        )
         mode = FiberAcquisitionMode.PYPHOTOMETRY
         fig = recording_plot(recording, mode)
         fig.show()

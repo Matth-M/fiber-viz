@@ -4,12 +4,11 @@ import dash
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-import scipy.signal as s
 from dash import Input, Output, callback, dcc, html
-from scipy.ndimage import gaussian_filter1d
 
 from src.lib.fiber_data_format import FiberAcquisitionMode
-from src.lib.recordings import get_recordings_mouse_folder
+from src.lib.plots import smoothing_fig
+from src.lib.recordings import get_recordings_mouse_folder, parse_recording
 from src.utils import DATA_ROOT
 
 dash.register_page(__name__, path="/peaks")
@@ -45,7 +44,7 @@ layout = html.Div(
         html.Div(
             [
                 dcc.Graph(id="smoothing_graph"),
-                dcc.Slider(0, 30, 1, value=5, id="smoothing_slider"),
+                dcc.Slider(1, 30, 1, value=5, id="smoothing_slider"),
             ],
         ),
         html.Div(
@@ -98,7 +97,7 @@ layout = html.Div(
             [
                 # peakutils
                 dcc.Graph(id="smoothing_graph2"),
-                dcc.Slider(0, 30, 1, value=5, id="smoothing_slider2"),
+                dcc.Slider(1, 30, 1, value=5, id="smoothing_slider2"),
                 html.Div(
                     [
                         dcc.Input(
@@ -121,7 +120,7 @@ layout = html.Div(
         html.Div(
             [
                 dcc.Graph(id="smoothing_graph3"),
-                dcc.Slider(0, 30, 1, value=5, id="smoothing_slider3"),
+                dcc.Slider(1, 30, 1, value=5, id="smoothing_slider3"),
             ]
         ),
     ],
@@ -169,88 +168,12 @@ def experiment_files(folder_selection, mode):
     return files
 
 
-def make_smoothing_graph(
-    X,
-    deltaf_f,
-    sigma,
-    find_peaks=False,
-    rel_height=None,
-    distance=None,
-    prominence=None,
-    width=None,
-    peakutils=False,
-    thres=None,
-    min_dist=None,
-):
-
-    smoothed = gaussian_filter1d(deltaf_f, sigma=sigma)
-    fig = go.Figure()
-    fig.add_trace(
-        go.Scatter(
-            x=X,
-            y=deltaf_f,
-            name="deltaf/f",
-            line_color="lightgreen",
-            mode="lines",
-            line=dict(width=3),
-        )
-    )
-    fig.add_trace(
-        go.Scatter(x=X, y=smoothed, name="smoothed deltaf/f", line_color="black")
-    )
-
-    # Only add peaks when requested
-    if find_peaks:
-        T, _ = s.find_peaks(
-            smoothed, distance=distance, prominence=prominence, width=width
-        )
-        peaks_X = X.iloc[T]
-        peaks_Y = smoothed[T]
-        numberofpeaks = len(T)
-        fig.add_trace(
-            go.Scatter(
-                x=peaks_X,
-                y=peaks_Y,
-                mode="markers",
-                name=f"Peaks : {numberofpeaks}",
-                marker=dict(size=4, color="red"),
-            )
-        )
-        fig.update_layout(
-            title="Find_peaks algorithm",
-            xaxis_title="time (ms)",
-            yaxis_title="percentage",
-        )
-
-    if peakutils:
-        import peakutils
-
-        T = peakutils.indexes(smoothed, thres=0.3, min_dist=20, thres_abs=False)
-        peaks_X = X.iloc[T]
-        peaks_Y = smoothed[T]
-        numberofpeaks = len(T)
-        fig.add_trace(
-            go.Scatter(
-                x=peaks_X,
-                y=peaks_Y,
-                mode="markers",
-                name=f"Peaks : {numberofpeaks}",
-                marker=dict(size=4, color="red"),
-            )
-        )
-        fig.update_layout(
-            title="PeakUtils algorithm",
-            xaxis_title="time (ms)",
-            yaxis_title="percentage",
-        )
-    return fig
-
-
 @callback(
     Output("smoothing_graph", "figure"),
     Output("smoothing_graph2", "figure"),
     Output("smoothing_graph3", "figure"),
     Input("dropdown_files", "value"),
+    Input("mode_selection", "value"),
     Input("smoothing_slider", "value"),  # value1
     Input("smoothing_slider2", "value"),  # value2
     Input("smoothing_slider3", "value"),  # value3
@@ -261,36 +184,40 @@ def make_smoothing_graph(
     Input("min_dist", "value"),
 )
 def display_graph_from_csv(
-    csv, value1, value2, value3, distance, prominence, width, min_dist, thres
+    csv,
+    mode,
+    smoothing1,
+    smoothing2,
+    smoothing3,
+    distance,
+    prominence,
+    width,
+    min_dist,
+    thres,
 ):
     if csv is None:
         return go.Figure(), go.Figure(), go.Figure()
-    df = pd.read_csv(csv, skiprows=1)
-    df = df.loc[:, ~df.columns.str.contains("^Unnamed")]
-    if "Events" in df.columns:
-        del df["Events"]
 
-    X = df.iloc[:, 0]
-    Y1 = df.iloc[:, 1]
-    Y2 = df.iloc[:, 2]
-    coeff_du_fit = np.polyfit(Y1, Y2, 1)
-    isofit = np.polyval(coeff_du_fit, Y1)
-    deltaf_f = ((Y2 - isofit) / isofit) * 100
+    recording = Path(csv)
+    if not recording.exists():
+        return go.Figure(), go.Figure(), go.Figure()
+    mode = FiberAcquisitionMode(mode)
 
-    fig1 = make_smoothing_graph(
-        X,
-        deltaf_f,
-        value1,
+    df = parse_recording(recording, mode)
+    if df is None:
+        return go.Figure(), go.Figure(), go.Figure()
+
+    fig1 = smoothing_fig(
+        df,
+        smoothing1,
         find_peaks=True,
         distance=distance,
         prominence=prominence,
         width=width,
     )
 
-    fig2 = make_smoothing_graph(
-        X, deltaf_f, value2, peakutils=True, min_dist=min_dist, thres=thres
-    )
+    fig2 = smoothing_fig(df, smoothing2, peakutils=True, min_dist=min_dist, thres=thres)
 
-    fig3 = make_smoothing_graph(X, deltaf_f, value3)
+    fig3 = smoothing_fig(df, smoothing3)
 
     return fig1, fig2, fig3
