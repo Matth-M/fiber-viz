@@ -242,7 +242,6 @@ def update_boxplot(
     )
 
     if error_msg:
-        logger.debug(events)
         logger.debug(f"{recording}, {mode}: {error_msg}")
         return go.Figure(), "", f"Error: {error_msg}"
 
