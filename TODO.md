@@ -1,1 +1,2 @@
 - handle multiple channels
+- in `/events_auc`, when switching recording while having selected events, the previously selected events can spill into the call to update the graph of the newly selected recording
