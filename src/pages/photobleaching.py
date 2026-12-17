@@ -2,12 +2,8 @@ import logging
 from pathlib import Path
 
 import dash
-import numpy as np
-import pandas as pd
 import plotly.graph_objects as go
-import scipy.signal as s
 from dash import Input, Output, callback, dcc, html
-from scipy.ndimage import gaussian_filter1d
 
 from src.lib.fiber_data_format import FiberAcquisitionMode
 from src.lib.plots import photobleaching_plot
