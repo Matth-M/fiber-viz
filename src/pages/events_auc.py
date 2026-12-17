@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 experiments_root_folder = DATA_ROOT.joinpath("autres_manip")
 
 warning = html.P(
-    id="warning",
+    id=f"{PAGE_NAME}warning",
     style={
         "padding": "2em",
         "color": "red",
@@ -63,9 +63,9 @@ layout = html.Div(
             [
                 dcc.Graph(id=f"{PAGE_NAME}graph"),
                 html.Ul(id=f"{PAGE_NAME}auc"),
-                dcc.Slider(0, 5.0, 0.1, value=1.0, id="baseline_slider"),
+                dcc.Slider(0, 5.0, 0.1, value=1.0, id=f"{PAGE_NAME}baseline_slider"),
                 html.Br(),
-                dcc.Slider(0, 60, 1, value=25.0, id="after_duration_slider"),
+                dcc.Slider(0, 60, 1, value=25.0, id=f"{PAGE_NAME}after_duration_slider"),
             ]
         ),
         warning,
@@ -124,8 +124,8 @@ def update_recording_options(mouse_folder, mode):
     Input(f"{PAGE_NAME}events", "value"),
     Input(f"{PAGE_NAME}last_export_click", "data"),
     Input(f"{PAGE_NAME}export_btn", "n_clicks"),
-    Input("baseline_slider", "value"),
-    Input("after_duration_slider", "value"),
+    Input(f"{PAGE_NAME}baseline_slider", "value"),
+    Input(f"{PAGE_NAME}after_duration_slider", "value"),
     prevent_initial_callback=True,
 )
 def export_auc_csv(
@@ -206,12 +206,12 @@ def update_events(recording_path, mode):
 @callback(
     Output(f"{PAGE_NAME}graph", "figure"),
     Output(f"{PAGE_NAME}auc", "children"),
-    Output("warning", "children"),
+    Output(f"{PAGE_NAME}warning", "children"),
     Input(f"{PAGE_NAME}recording_path", "value"),
     Input("mode_selection", "value"),
     Input(f"{PAGE_NAME}events", "value"),
-    Input("baseline_slider", "value"),
-    Input("after_duration_slider", "value"),
+    Input(f"{PAGE_NAME}baseline_slider", "value"),
+    Input(f"{PAGE_NAME}after_duration_slider", "value"),
 )
 def update_boxplot(
     recording,
