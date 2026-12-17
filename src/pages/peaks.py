@@ -159,10 +159,10 @@ def experiment_files(folder_selection, mode):
     mode = FiberAcquisitionMode(mode)
     files = [
         {
-            "label": f"{mouse_name}_{recording_number}",
+            "label": f"{recording_info.mousename}_{recording_info.id}",
             "value": str(recording_path.absolute()),
         }
-        for recording_number, mouse_name, recording_path in get_recordings_mouse_folder(
+        for recording_path, recording_info in get_recordings_mouse_folder(
             mouse_folder, mode
         )
     ]
