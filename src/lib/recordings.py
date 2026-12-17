@@ -167,7 +167,7 @@ def get_recordings_mouse_folder(
         if not info:
             # Malformed filename, e.g. with recording_number == '10kk'
             # is it 10, 100, 1000 ? Skip it
-            logger.debug(f"unexpected filename format: {f}")
+            logger.warning(f"unexpected filename format: {f}")
             continue
     # Sort by recording number
     return sorted(recordings, key=lambda x: x[1].id)
