@@ -41,6 +41,14 @@ layout = html.Div(
                 ),
             ]
         ),
+        # No peaks detection
+        html.Div(
+            [
+                dcc.Graph(id="smoothing_graph3"),
+                dcc.Slider(1, 30, 1, value=5, id="smoothing_slider3"),
+            ]
+        ),
+        # Find peaks algorithm
         html.Div(
             [
                 dcc.Graph(id="smoothing_graph"),
@@ -93,9 +101,9 @@ layout = html.Div(
         3)**width of peaks** (how wide a peak should be)""")
             ]
         ),
+        # peakutils
         html.Div(
             [
-                # peakutils
                 dcc.Graph(id="smoothing_graph2"),
                 dcc.Slider(1, 30, 1, value=5, id="smoothing_slider2"),
                 html.Div(
@@ -115,12 +123,6 @@ layout = html.Div(
                     ],
                     style={"display": "flex", "flexDirection": "row", "gap": "10px"},
                 ),
-            ]
-        ),
-        html.Div(
-            [
-                dcc.Graph(id="smoothing_graph3"),
-                dcc.Slider(1, 30, 1, value=5, id="smoothing_slider3"),
             ]
         ),
     ],
