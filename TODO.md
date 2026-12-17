@@ -1,2 +1,3 @@
 - handle multiple channels
 - in `/events_auc`, when switching recording while having selected events, the previously selected events can spill into the call to update the graph of the newly selected recording
+- issue with unit in x axis with some graph, I expect it to be in seconds but shows ms
