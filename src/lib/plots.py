@@ -32,7 +32,21 @@ def auc_plot(
     mode: FiberAcquisitionMode,
     baseline_delta=DEFAULT_BASELINE_DELTA,
     after_delta=DEFAULT_AFTER_DELTA,
+    debug=False,
 ):
+    ###############################################################################################
+    # Select all events from recording
+    # Useful for debugging when events index are not known
+    if debug:
+        from src.lib.recordings import get_recording_events
+
+        df_index = get_recording_events(recording_path, mode)
+        if df_index is not None:
+            events_idx = list(df_index.index.values)
+        else:
+            quit()
+    ###############################################################################################
+
     info, err_msg = validate_recording(recording_path, mode, events_idx)
     if err_msg:
         logger.debug(err_msg)
@@ -50,34 +64,48 @@ def auc_plot(
         logger.debug(err_msg)
         return None, None, err_msg
 
-    fig = go.Figure()
-    time_series_s = df["TimeStamp"].dt.total_seconds()
-    fig.add_trace(go.Scatter(x=time_series_s, y=df["delta_f"], name="Delta f"))
-
     events_rows = get_rows_matching_events(df, events_idx)
-    # Baseline horizontal line
     baseline_event = events_rows[0]
     baseline_event_timestamp = timestamp_from_row(baseline_event)
-    baseline_opt = get_baseline(df, baseline_event_timestamp, baseline_delta)
-    if baseline_opt:
-        baseline_timestamp, baseline = baseline_opt
-    else:
-        err_msg = f"Could not get baseline for recording {info.id}."
-        logger.debug(err_msg)
-        return None, None, err_msg
+    fig = go.Figure()
+    time_series_s = df["TimeStamp"].dt.total_seconds()
+    channels = [("470", "CH1-470", "lightgreen", "grey")]
+    if "CH1-560" in df:
+        channels.append(("560", "CH1-560", "red", "lightgrey"))
 
-    time_baseline_s = df[df["TimeStamp"] >= baseline_timestamp][
-        "TimeStamp"
-    ].dt.total_seconds()
-    baseline_y = [baseline] * (len(time_baseline_s))
-    fig.add_trace(
-        go.Scatter(
-            x=time_baseline_s,
-            y=baseline_y,
-            line={"dash": "dash", "color": "grey"},
-            name="baseline",
+    # Print delta_f for each channel
+    for channel, channel_column_name, deltaf_color, baseline_dash_color in channels:
+        fig.add_trace(
+            go.Scatter(
+                x=time_series_s,
+                y=df[f"delta_f_{channel}"],
+                name=f"Delta f {channel}",
+                line_color=deltaf_color,
+            )
         )
-    )
+        # Baseline horizontal line
+        baseline_opt = get_baseline(
+            df, channel, baseline_event_timestamp, baseline_delta
+        )
+        if baseline_opt:
+            baseline_timestamp, baseline = baseline_opt
+        else:
+            err_msg = f"Could not get baseline for recording {info.id}."
+            logger.debug(err_msg)
+            return None, None, err_msg
+
+        time_baseline_s = df[df["TimeStamp"] >= baseline_timestamp][
+            "TimeStamp"
+        ].dt.total_seconds()
+        baseline_y = [baseline] * (len(time_baseline_s))
+        fig.add_trace(
+            go.Scatter(
+                x=time_baseline_s,
+                y=baseline_y,
+                line={"dash": "dash", "color": baseline_dash_color},
+                name=f"baseline_{channel}",
+            )
+        )
 
     text_angle = 30
     line_width = 3
@@ -351,7 +379,7 @@ if __name__ == "__main__":
         fig.show()
 
     # Test 3 channels
-    if True:
+    if False:
         recording = Path(
             "C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/test_3channels/SSFibermaleSh2Het78_GCaMP8m+rDa3m_14_12_26 housing Phase.PHASE1 15_0-2026-12-14-181544.csv"
         )
@@ -367,3 +395,28 @@ if __name__ == "__main__":
         mode = FiberAcquisitionMode.PYPHOTOMETRY
         fig = recording_plot(recording, mode)
         fig.show()
+
+    # Test 3 channels AUC
+    if True:
+        from src.lib.recordings import get_recordings_mouse_folder
+
+        recording = Path(
+            "C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/test_3channels/SSFibermaleSh2Het78_GCaMP8m+rDa3m_14_12_26 housing Phase.PHASE1 15_0-2026-12-14-181544.csv"
+        )
+        recording = Path(
+            "C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/test_3channels/SSFibermaleSh2Het78_GCaMP8m+rDa3m_14_12_26 social Phase.PHASE1 5_0-2026-12-14-175728.csv"
+        )
+        recording = Path(
+            "C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/Sh2KO28_26_10_26/SSFibermaleSh2KO28_26_10_26 housing Phase.PHASE2 70_0-2026-10-26-190000.csv"
+        )
+        recording = Path(
+            "C:/Users/Matthieu/Documents/mmatsima/fiber/claire/Claire/portfolio/data/autres_manip/test_3channels/SSFibermaleSh2Het78_GCaMP8m+rDa3m_14_12_26 sugar Phase.PHASE1 1_0-2026-12-14-175155.csv"
+        )
+        mf = Path.cwd().joinpath("data/autres_manip/test_3channels")
+        mode = FiberAcquisitionMode.PYPHOTOMETRY
+        recordings = get_recordings_mouse_folder(mf, mode)
+        for path, _ in recordings:
+            fig, pairs, err_msg = auc_plot(path, [], mode, debug=True)
+            if err_msg:
+                continue
+            breakpoint()

@@ -65,7 +65,9 @@ layout = html.Div(
                 html.Ul(id=f"{PAGE_NAME}auc"),
                 dcc.Slider(0, 5.0, 0.1, value=1.0, id=f"{PAGE_NAME}baseline_slider"),
                 html.Br(),
-                dcc.Slider(0, 60, 1, value=25.0, id=f"{PAGE_NAME}after_duration_slider"),
+                dcc.Slider(
+                    0, 60, 1, value=25.0, id=f"{PAGE_NAME}after_duration_slider"
+                ),
             ]
         ),
         warning,
@@ -213,7 +215,7 @@ def update_events(recording_path, mode):
     Input(f"{PAGE_NAME}baseline_slider", "value"),
     Input(f"{PAGE_NAME}after_duration_slider", "value"),
 )
-def update_boxplot(
+def update_graph(
     recording,
     mode,
     events,
@@ -233,7 +235,7 @@ def update_boxplot(
     baseline_slider = timedelta(seconds=float(baseline_slider))
     after_delta = timedelta(seconds=float(after_slider))
 
-    fig, auc_pairs, error_msg = auc_plot(
+    fig, pairs, error_msg = auc_plot(
         recording,
         events,
         mode,
@@ -246,11 +248,15 @@ def update_boxplot(
         return go.Figure(), "", f"Error: {error_msg}"
 
     auc_list = []
-    for i, pair in enumerate(auc_pairs, start=1):
-        auc, (row_before, row_after) = pair
-        auc_list.append(
-            html.Li(f"pair {i}: {row_before['Events']} - {row_after['Events']}: {auc}")
-        )
+    for channel, channel_pairs in pairs.items():
+        auc_list.append(html.H5(channel))
+        for i, pair in enumerate(channel_pairs, start=1):
+            auc, (row_before, row_after) = pair
+            auc_list.append(
+                html.Li(
+                    f"pair {i}: {row_before['Events']} - {row_after['Events']}: {auc}"
+                )
+            )
     return (
         fig,
         auc_list,
