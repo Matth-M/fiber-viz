@@ -169,10 +169,10 @@ def recording_plot(df: pd.DataFrame, mode: FiberAcquisitionMode) -> go.Figure:
     # 470nm
     df["isofit-470"] = isofit(df["CH1-410"], df["CH1-470"])
     df["delta_f-470"] = delta_f(df["CH1-410"], df["CH1-470"])
-    fig.add_trace(go.Scatter(x=X, y=df["CH1-410"], name="CH1-410", line_color="red"))
-    fig.add_trace(go.Scatter(x=X, y=df["CH1-470"], name="CH1-470", line_color="black"))
+    fig.add_trace(go.Scatter(x=X, y=df["CH1-410"], name="CH1-410", line_color="purple"))
+    fig.add_trace(go.Scatter(x=X, y=df["CH1-470"], name="CH1-470", line_color="blue"))
     fig.add_trace(
-        go.Scatter(x=X, y=df["isofit-470"], name="CH1-470 isofit", line_color="blue")
+        go.Scatter(x=X, y=df["isofit-470"], name="CH1-470 isofit", line_color="#fc03a1")
     )
     fig.add_trace(
         go.Scatter(
@@ -185,16 +185,16 @@ def recording_plot(df: pd.DataFrame, mode: FiberAcquisitionMode) -> go.Figure:
         df["isofit-560"] = isofit(df["CH1-410"], df["CH1-560"])
         df["delta_f-560"] = delta_f(df["CH1-410"], df["CH1-560"])
         fig.add_trace(
-            go.Scatter(x=X, y=df["CH1-560"], name="CH1-560", line_color="gray")
+            go.Scatter(x=X, y=df["CH1-560"], name="CH1-560", line_color="orange")
         )
         fig.add_trace(
             go.Scatter(
-                x=X, y=df["isofit-560"], name="CH1-560 isofit", line_color="cyan"
+                x=X, y=df["isofit-560"], name="CH1-560 isofit", line_color="#ed6baa"
             )
         )
         fig.add_trace(
             go.Scatter(
-                x=X, y=df["delta_f-560"], name="deltaf/f 560nm", line_color="orange"
+                x=X, y=df["delta_f-560"], name="deltaf/f 560nm", line_color="red"
             )
         )
 
@@ -219,9 +219,9 @@ def smoothing_fig(
 
     X = df["TimeStamp"].dt.total_seconds()
 
-    data_channels = [("470", "CH1-470", "lightgreen","black")]
+    data_channels = [("470", "CH1-470", "lightgreen", "black")]
     if "CH1-560" in df:
-        data_channels.append(("560", "CH1-560", "orange","gray"))
+        data_channels.append(("560", "CH1-560", "red", "gray"))
     fig = go.Figure()
     for channel, channel_column_name, deltaf_color, smoothed_color in data_channels:
         deltaf = delta_f(df["CH1-410"], df[channel_column_name])
@@ -244,6 +244,10 @@ def smoothing_fig(
                 line_color=smoothed_color,
             )
         )
+        fig.update_layout(
+            title="Smoothed signals",
+            xaxis_title="time (ms)",
+        )
 
         # Only add peaks when requested
         if find_peaks:
@@ -258,14 +262,13 @@ def smoothing_fig(
                     x=peaks_X,
                     y=peaks_Y,
                     mode="markers",
-                    name=f"Peaks : {numberofpeaks}",
-                    marker=dict(size=4, color="red"),
+                    name=f"{channel}nm Peaks : {numberofpeaks}",
+                    marker=dict(size=4, color="yellow"),
                 )
             )
             fig.update_layout(
                 title="Find_peaks algorithm",
                 xaxis_title="time (ms)",
-                yaxis_title="percentage",
             )
 
         if peakutils:
@@ -280,14 +283,13 @@ def smoothing_fig(
                     x=peaks_X,
                     y=peaks_Y,
                     mode="markers",
-                    name=f"Peaks : {numberofpeaks}",
-                    marker=dict(size=4, color="red"),
+                    name=f"{channel}nm Peaks : {numberofpeaks}",
+                    marker=dict(size=4, color="yellow"),
                 )
             )
             fig.update_layout(
                 title="PeakUtils algorithm",
                 xaxis_title="time (ms)",
-                yaxis_title="percentage",
             )
     return fig
 
