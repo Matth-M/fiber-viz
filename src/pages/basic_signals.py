@@ -8,7 +8,11 @@ from dash import Input, Output, callback, dcc, html
 from plotly import graph_objects as go
 
 from src.lib.plots import recording_plot
-from src.lib.recordings import FiberAcquisitionMode, get_recordings_mouse_folder
+from src.lib.recordings import (
+    FiberAcquisitionMode,
+    get_recordings_mouse_folder,
+    parse_recording,
+)
 from src.utils import DATA_ROOT
 
 experiments_root_folder = DATA_ROOT.joinpath("autres_manip")
@@ -109,5 +113,8 @@ def display_graph_from_csv(csv, mode):
 
     mode = FiberAcquisitionMode(mode)
 
-    fig = recording_plot(recording, mode)
+    df = parse_recording(recording, mode)
+    if df is None:
+        return go.Figure()
+    fig = recording_plot(df, mode)
     return fig

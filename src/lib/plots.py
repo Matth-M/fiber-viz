@@ -161,10 +161,7 @@ def photobleaching_plot(mouse_folder: Path, mode: FiberAcquisitionMode) -> go.Fi
     return fig
 
 
-def recording_plot(recording: Path, mode: FiberAcquisitionMode) -> go.Figure:
-    df = parse_recording(recording, mode)
-    if df is None:
-        return go.Figure()
+def recording_plot(df:pd.DataFrame, mode: FiberAcquisitionMode) -> go.Figure:
     X = df["TimeStamp"].dt.total_seconds()
     fig = go.Figure()
 
