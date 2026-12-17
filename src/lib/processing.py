@@ -39,6 +39,7 @@ def mouse_export_auc_data(
         "event_before": [],
         "event_after": [],
         "auc": [],
+        "channel": [],
         "duration(s)": [],
     }
     for recording_path, info in get_recordings_mouse_folder(
@@ -47,7 +48,7 @@ def mouse_export_auc_data(
         events = get_recording_events(recording_path, mode)
         if events is None or len(events) == 0:
             continue
-        df, auc_pairs, err_msg = auc_data(
+        df, pairs, err_msg = auc_data(
             recording_path,
             mode,
             list(events.index.values),
@@ -58,26 +59,28 @@ def mouse_export_auc_data(
             logger.debug(err_msg)
             continue
 
-        for auc, (evt_before, evt_after) in auc_pairs:
-            data["recording_number"].append(info.id)
-            data["zone"].append(info.zone)
-            data["phase"].append(info.phase)
-            data["event_before"].append(evt_before["Events"])
+        for channel, channel_pairs in pairs.items():
+            for auc, (evt_before, evt_after) in channel_pairs:
+                data["recording_number"].append(info.id)
+                data["zone"].append(info.zone)
+                data["phase"].append(info.phase)
+                data["event_before"].append(evt_before["Events"])
 
-            evt_after_name = evt_after["Events"]
-            # Last pair is (last_event, last_event+delta), so no event associated with
-            # the second element of last pair
-            # Check if no event name, pass empty string if nothing
-            if pd.isna(evt_after_name):
-                data["event_after"].append("")
-            else:
-                data["event_after"].append(evt_after_name)
-            data["auc"].append(auc)
-            data["duration(s)"].append(
-                (
-                    timestamp_from_row(evt_after) - timestamp_from_row(evt_before)
-                ).total_seconds()
-            )
+                evt_after_name = evt_after["Events"]
+                # Last pair is (last_event, last_event+delta), so no event associated with
+                # the second element of last pair
+                # Check if no event name, pass empty string if nothing
+                if pd.isna(evt_after_name):
+                    data["event_after"].append("")
+                else:
+                    data["event_after"].append(evt_after_name)
+                data["auc"].append(auc)
+                data["channel"].append(channel)
+                data["duration(s)"].append(
+                    (
+                        timestamp_from_row(evt_after) - timestamp_from_row(evt_before)
+                    ).total_seconds()
+                )
 
     return pd.DataFrame(data)
 
@@ -349,3 +352,8 @@ if __name__ == "__main__":
             df, pairs, err_msg = auc_data(path, mode, [], debug=True)
             if err_msg:
                 continue
+    if True:
+        mf = Path.cwd().joinpath("data/autres_manip/test_3channels")
+        mode = FiberAcquisitionMode.PYPHOTOMETRY
+        df = mouse_export_auc_data(mf, mode)
+        breakpoint()
