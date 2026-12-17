@@ -16,7 +16,7 @@ app = Dash(
 )
 
 DEFAULT_MODE = FiberAcquisitionMode.PYPHOTOMETRY.value
-DEFAULT_MODE = FiberAcquisitionMode.RWD.value
+# DEFAULT_MODE = FiberAcquisitionMode.RWD.value
 
 sidebar = html.Div(
     [
